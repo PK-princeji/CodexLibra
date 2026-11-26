@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ brand_name }} AI Study Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white p-4 shadow-md flex flex-wrap justify-between items-center gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold">Codex<span class="text-indigo-400">Libra</span> AI Study Assistant</h1>
+            <p class="text-xs text-slate-300">Masked identity: <span class="font-bold">[{{ my_alias }}]</span> &bull; Synonym-aware engineering search</p>
+        </div>
+        <nav class="flex flex-wrap items-center gap-4 text-sm">
+            <a href="/" class="hover:text-indigo-300">Adaptive Feed</a>
+            <a href="/learning" class="hover:text-indigo-300">Study Hub</a>
+            <a href="/branch-chat" class="hover:text-indigo-300">Branch Chat</a>
+            {% if current_user %}
+                <a href="/profile" class="bg-slate-800 px-2.5 py-1 rounded text-xs font-semibold">My Library</a>
+                <a href="/logout" class="bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded font-semibold">Logout</a>
+            {% else %}
+                <a href="/login" class="bg-indigo-600 hover:bg-indigo-700 px-3 py-1 rounded font-semibold">Login</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <div class="bg-white border-b px-4 py-2">
+        <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-600 mr-1">Branch:</span>
+                <a href="/chat?branch=ALL" class="px-2 py-1 rounded {{ 'bg-indigo-600 text-white font-bold' if selected_branch == 'ALL' else 'bg-slate-100 text-slate-700' }}">ALL</a>
+                {% for b in branches %}
+                    <a href="/chat?branch={{ b.code }}" class="px-2 py-1 rounded {{ 'bg-indigo-600 text-white font-bold' if selected_branch == b.code else 'bg-slate-100 text-slate-700' }}">{{ b.code }}</a>
+                {% endfor %}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="quickAsk('GATE 2025 PYQ')" class="bg-purple-50 hover:bg-purple-100 text-purple-700 px-2 py-1 rounded font-semibold cursor-pointer">GATE 2025 PYQ</button>
+                <button type="button" onclick="quickAsk('ML and Deep Learning')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded font-semibold cursor-pointer">ML &amp; DL</button>
+                <button type="button" onclick="quickAsk('DSA and OS notes')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-semibold cursor-pointer">DSA &amp; OS</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="chatMessages" class="flex-1 min-h-[320px] max-h-[60vh] p-6 overflow-y-auto space-y-3 max-w-3xl mx-auto w-full">
+        {% for msg in messages %}
+        <div class="p-3.5 rounded-xl shadow-sm {{ 'bg-indigo-50 border border-indigo-100' if 'AI' in msg.masked_alias or 'Guide' in msg.masked_alias else 'bg-white' }}">
+            <div class="flex justify-between items-center mb-1">
+                <p class="text-xs font-bold {{ 'text-indigo-700' if 'AI' in msg.masked_alias or 'Guide' in msg.masked_alias else 'text-purple-600' }}">
+                    [{{ msg.masked_alias }}]
+                    <span class="ml-1 px-1.5 py-0.5 rounded bg-white text-slate-700 border text-[10px]">{{ msg.branch_code }}</span>
+                </p>
+                <span class="text-[11px] text-slate-400">{{ msg.created_at }}</span>
+            </div>
+            <pre class="whitespace-pre-wrap text-sm text-slate-800 font-sans leading-relaxed">{{ msg.message }}</pre>
+        </div>
+        {% endfor %}
+    </div>
+
+    <form action="/api/chat" method="POST" class="bg-white border-t p-4" onsubmit="return sendMessage(event)">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="max-w-3xl mx-auto flex flex-col sm:flex-row gap-2">
+            <select id="chatBranch" name="branch_code" class="border rounded-lg px-2.5 py-2 text-sm bg-white">
+                {% for b in branches %}
+                    <option value="{{ b.code }}" {{ 'selected' if (selected_branch == b.code or (selected_branch == 'ALL' and b.code == 'GEN')) else '' }}>{{ b.code }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" id="chatInput" name="message" required maxlength="500" placeholder="Ask about ML, DSA, DBMS, OS, CN, Web, JE, GATE PYQs..." class="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="submit" id="sendBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-bold cursor-pointer">Ask CodexLibra AI</button>
+        </div>
+    </form>
+
+    <script>
+        const container = document.getElementById('chatMessages');
+        container.scrollTop = container.scrollHeight;
+
+        function isSafeUrl(url) {
+            return typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('/'));
+        }
+
+        function appendChatCard(alias, branchCode, text, isAssistant, materials = [], books = []) {
+            const card = document.createElement('div');
+            card.className = isAssistant
+                ? 'p-3.5 rounded-xl shadow-sm bg-indigo-50 border border-indigo-100'
+                : 'p-3.5 rounded-xl shadow-sm bg-white';
+
+            const header = document.createElement('div');
+            header.className = 'flex justify-between items-center mb-1';
+            const aliasEl = document.createElement('p');
+            aliasEl.className = isAssistant ? 'text-xs font-bold text-indigo-700' : 'text-xs font-bold text-purple-600';
+            aliasEl.textContent = `[${alias}] `;
+            const badge = document.createElement('span');
+            badge.className = 'ml-1 px-1.5 py-0.5 rounded bg-white text-slate-700 border text-[10px]';
+            badge.textContent = branchCode;
+            aliasEl.appendChild(badge);
+
+            const timeEl = document.createElement('span');
+            timeEl.className = 'text-[11px] text-slate-400';
+            timeEl.textContent = 'Just now';
+            header.appendChild(aliasEl);
+            header.appendChild(timeEl);
+            card.appendChild(header);
+
+            const body = document.createElement('pre');
+            body.className = 'whitespace-pre-wrap text-sm text-slate-800 font-sans leading-relaxed';
+            body.textContent = text;
+            card.appendChild(body);
+
+            if (materials.length > 0 || books.length > 0) {
+                const linksBox = document.createElement('div');
+                linksBox.className = 'mt-3 pt-2 border-t border-indigo-100 space-y-1.5';
+
+                materials.forEach(m => {
+                    if (!isSafeUrl(m.resource_url)) return;
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded border text-xs';
+
+                    const titleSpan = document.createElement('span');
+                    titleSpan.className = 'font-semibold text-slate-800';
+                    titleSpan.textContent = `[${m.branch_code} • ${m.level}] ${m.title} (${m.source_platform})`;
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex gap-2';
+
+                    const openLink = document.createElement('a');
+                    openLink.href = m.resource_url;
+                    openLink.target = '_blank';
+                    openLink.rel = 'noopener noreferrer';
+                    openLink.className = 'text-indigo-600 hover:underline font-bold';
+                    openLink.textContent = 'Open Resource';
+                    actions.appendChild(openLink);
+
+                    if (isSafeUrl(m.download_url)) {
+                        const dlLink = document.createElement('a');
+                        dlLink.href = m.download_url;
+                        dlLink.className = 'text-emerald-700 hover:underline font-semibold';
+                        dlLink.textContent = 'Download Notes';
+                        actions.appendChild(dlLink);
+                    }
+
+                    row.appendChild(titleSpan);
+                    row.appendChild(actions);
+                    linksBox.appendChild(row);
+                });
+
+                books.forEach(b => {
+                    if (!isSafeUrl(b.preview_url)) return;
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-white p-2 rounded border text-xs';
+
+                    const label = document.createElement('span');
+                    label.className = 'font-semibold text-slate-800';
+                    label.textContent = `Library Book: ${b.title} by ${b.author} (Stock: ${b.available_copies})`;
+
+                    const link = document.createElement('a');
+                    link.href = b.preview_url;
+                    link.className = 'text-indigo-600 hover:underline font-bold';
+                    link.textContent = 'Preview / Issue';
+
+                    row.appendChild(label);
+                    row.appendChild(link);
+                    linksBox.appendChild(row);
+                });
+
+                card.appendChild(linksBox);
+            }
+
+            container.appendChild(card);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function quickAsk(promptText) {
+            document.getElementById('chatInput').value = promptText;
+            sendMessage(new Event('submit'));
+        }
+
+        async function sendMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const branchCode = document.getElementById('chatBranch').value;
+            const message = input.value.trim();
+            if (!message) return false;
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Searching...';
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ message, branch_code: branchCode })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    appendChatCard(data.masked_alias, data.branch_code, data.message, false);
+                    const a = data.assistant_message;
+                    appendChatCard(a.masked_alias, a.branch_code, a.reply, true, a.materials || [], a.books || []);
+                    input.value = '';
+                }
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Ask CodexLibra AI';
+            }
+            return false;
+        }
+    </script>
+
+    {% include '_codex_footer.html' %}
+</body>
+</html>

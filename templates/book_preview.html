@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.title }} - Book Preview | {{ brand_name }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white p-4 shadow-md flex justify-between items-center">
+        <a href="/" class="text-xl font-extrabold">Codex<span class="text-indigo-400">Libra</span></a>
+        <a href="/" class="bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg text-sm font-semibold">Back to Catalogue</a>
+    </header>
+    <main class="container mx-auto p-6 pb-24 max-w-2xl flex-1">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <span class="text-xs font-bold text-indigo-600 uppercase">{{ book.subject }}</span>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ book.title }}</h1>
+            <p class="text-sm text-slate-600 mb-4">Author: {{ book.author }} &bull; Stock: {{ book.available_copies }}</p>
+            <div class="bg-slate-50 border rounded-xl p-5 mb-6">
+                <pre class="whitespace-pre-wrap text-sm text-slate-800 font-sans leading-relaxed">{{ book.preview_text }}</pre>
+            </div>
+            <div class="flex gap-3">
+                <a href="/" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-lg text-sm font-semibold">Back</a>
+                {% if req_status == 'pending' %}
+                    <span class="bg-amber-100 text-amber-800 px-4 py-2 rounded-lg text-sm font-semibold">Pending Approval</span>
+                {% elif req_status == 'approved' %}
+                    <span class="bg-emerald-100 text-emerald-800 px-4 py-2 rounded-lg text-sm font-semibold">Issued to You</span>
+                {% elif book.available_copies > 0 %}
+                    <form action="/issue-request/{{ book.book_id }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">Issue Request</button>
+                    </form>
+                {% else %}
+                    <span class="bg-red-100 text-red-800 px-4 py-2 rounded-lg text-sm font-semibold">Out of Stock</span>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    {% include '_codex_footer.html' %}
+</body>
+</html>

@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ brand_name }} Master Admin Control Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white p-4 shadow-md flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <h1 class="text-xl font-extrabold">Codex<span class="text-indigo-400">Libra</span> Master Admin</h1>
+            <span class="hidden sm:inline-block text-[11px] bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 px-2.5 py-0.5 rounded-full">
+                Analytics &bull; RBAC &bull; Git &amp; DB Backup
+            </span>
+        </div>
+        <nav class="flex flex-wrap items-center gap-4 text-sm">
+            <a href="/" class="text-slate-300 hover:text-white">Adaptive Feed</a>
+            <a href="/learning" class="text-slate-300 hover:text-white">Study Hub</a>
+            <a href="/chat" class="text-slate-300 hover:text-white">AI Study Chat</a>
+            <a href="/branch-chat" class="text-slate-300 hover:text-white">Branch Chat</a>
+            {% if current_user %}
+                <a href="/profile" class="bg-slate-800 px-2.5 py-1 rounded text-xs font-semibold">{{ current_user.full_name }} (Admin &bull; {{ current_user.branch }})</a>
+                <a href="/logout" class="bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded font-semibold">Logout</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-6 pb-24 space-y-6 flex-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-2">
+                    {% for category, msg in messages %}
+                        <div class="p-3 rounded-lg text-sm font-medium {% if category == 'error' %}bg-red-100 text-red-700 border border-red-200{% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+                            {{ msg }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div id="adminToast" class="hidden p-3 rounded-xl text-sm font-medium"></div>
+
+        <!-- Top KPI Summary Cards -->
+        <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Students</p>
+                <p id="kpiStudents" class="text-2xl font-extrabold text-indigo-700 mt-1">{{ analytics.kpi.total_students }}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Resources</p>
+                <p id="kpiResources" class="text-2xl font-extrabold text-purple-700 mt-1">{{ analytics.kpi.total_resources }}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Total Views</p>
+                <p id="kpiViews" class="text-2xl font-extrabold text-emerald-700 mt-1">{{ analytics.kpi.total_views }}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Pending Issues</p>
+                <p id="kpiPending" class="text-2xl font-extrabold text-amber-600 mt-1">{{ analytics.kpi.pending_issues }}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 col-span-2 md:col-span-1">
+                <p class="text-[11px] font-bold uppercase text-slate-400">AI Chat Logs</p>
+                <p id="kpiChats" class="text-2xl font-extrabold text-slate-800 mt-1">{{ analytics.kpi.total_chats }}</p>
+            </div>
+        </section>
+
+        <!-- Master Tab Navigation -->
+        <div class="bg-white p-2 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap gap-2">
+            <button type="button" onclick="switchAdminTab('analytics')" id="tabBtn-analytics" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer">
+                Analytics &amp; Charts
+            </button>
+            <button type="button" onclick="switchAdminTab('students')" id="tabBtn-students" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                Student Management ({{ students|length }})
+            </button>
+            <button type="button" onclick="switchAdminTab('catalog')" id="tabBtn-catalog" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                Resources &amp; Books ({{ resources|length }})
+            </button>
+            <button type="button" onclick="switchAdminTab('issues')" id="tabBtn-issues" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                Issues &amp; Chat Logs ({{ issues|length }})
+            </button>
+            <button type="button" onclick="switchAdminTab('system')" id="tabBtn-system" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                System, Git &amp; Backup
+            </button>
+        </div>
+
+        <!-- TAB 1: ANALYTICS & INTERACTIVE CHARTS -->
+        <section id="tabPanel-analytics" class="admin-tab-panel space-y-6">
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Traffic, Branch Engagement &amp; Book Issue Analytics</h2>
+                    <p class="text-xs text-slate-500">Live Chart.js metrics synced from CodexLibra activity logs and catalog views</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="analyticsBranchFilter" onchange="refreshAnalytics()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white font-semibold">
+                        <option value="ALL">All Branches</option>
+                        {% for b in branches %}
+                            <option value="{{ b.code }}">{{ b.code }}</option>
+                        {% endfor %}
+                    </select>
+                    <a id="analyticsCsvBtn" href="/admin/analytics/export.csv?branch=ALL" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold">
+                        Export CSV Report
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Activity &amp; Traffic (Last 7 Days IST)</h3>
+                    <div class="h-64"><canvas id="chartDailyTraffic"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Branch-wise Resources &amp; Students</h3>
+                    <div class="h-64"><canvas id="chartBranchDistribution"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Top Trending Resources (Views + Likes)</h3>
+                    <div class="h-64"><canvas id="chartTrendingSubjects"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Physical Library Book Issue Breakdown</h3>
+                    <div class="h-64"><canvas id="chartIssueStats"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: STUDENT MANAGEMENT -->
+        <section id="tabPanel-students" class="admin-tab-panel hidden space-y-4">
+            <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-indigo-700">Registered Students Directory ({{ students|length }})</h3>
+                        <p class="text-xs text-slate-500">Search, filter, edit role/branch/semester, activate/block, or delete accounts</p>
+                    </div>
+                    <a href="/branch-chat" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold">Open Branch Chat Broadcast &rarr;</a>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                    <input type="text" id="stuSearch" oninput="filterStudents()" placeholder="Search name, email, reg no, college..." class="lg:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <select id="stuBranchFilter" onchange="filterStudents()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
+                        <option value="ALL">All Branches</option>
+                        {% for b in branches %}
+                            <option value="{{ b.code }}">{{ b.code }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="stuLevelFilter" onchange="filterStudents()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
+                        <option value="ALL">All Levels</option>
+                        <option value="Diploma">Diploma</option>
+                        <option value="BTech">B.Tech</option>
+                        <option value="GATE">GATE</option>
+                    </select>
+                    <select id="stuSemFilter" onchange="filterStudents()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
+                        <option value="ALL">All Semesters</option>
+                        {% for sem in semesters %}
+                            <option value="{{ sem }}">Semester {{ sem }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="overflow-x-auto max-h-[480px] overflow-y-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] sticky top-0">
+                            <tr>
+                                <th class="p-3">Account &amp; Role</th>
+                                <th class="p-3">Reg No. &amp; College</th>
+                                <th class="p-3">Academic</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody" class="divide-y">
+                            {% for s in students %}
+                            <tr class="student-row"
+                                data-search="{{ (s.full_name ~ ' ' ~ s.email ~ ' ' ~ s.username ~ ' ' ~ s.registration_number ~ ' ' ~ s.college_name)|lower }}"
+                                data-branch="{{ s.branch }}"
+                                data-level="{{ s.course_level }}"
+                                data-semester="{{ s.semester }}">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-semibold text-slate-900">{{ s.full_name }}</span>
+                                        <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded {{ 'bg-purple-100 text-purple-800' if s.role == 'admin' else 'bg-slate-100 text-slate-600' }}">{{ s.role }}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500">{{ s.email or '@' ~ s.username }}{% if s.mobile %} &bull; {{ s.mobile }}{% endif %}</p>
+                                </td>
+                                <td class="p-3 text-xs">
+                                    <p class="font-mono font-bold text-indigo-700">{{ s.registration_number or '—' }}</p>
+                                    <p class="text-slate-600">{{ s.college_name or '—' }}</p>
+                                </td>
+                                <td class="p-3 text-xs">
+                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">{{ s.branch }}</span>
+                                    <span class="ml-1 text-slate-600">{{ 'B.Tech' if s.course_level == 'BTech' else s.course_level }} &bull; Sem {{ s.semester }}</span>
+                                    {% if s.batch_year %}<p class="text-slate-500 mt-0.5">Batch {{ s.batch_year }}</p>{% endif %}
+                                </td>
+                                <td class="p-3">
+                                    <span id="stuStatusBadge-{{ s.user_id }}" class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ 'bg-emerald-100 text-emerald-800' if s.is_active else 'bg-rose-100 text-rose-700' }}">
+                                        {{ 'Active' if s.is_active else 'Blocked' }}
+                                    </span>
+                                </td>
+                                <td class="p-3">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button"
+                                                onclick="openEditStudentModal(this)"
+                                                data-id="{{ s.user_id }}"
+                                                data-name="{{ s.full_name }}"
+                                                data-reg="{{ s.registration_number }}"
+                                                data-college="{{ s.college_name }}"
+                                                data-batch="{{ s.batch_year }}"
+                                                data-branch="{{ s.branch }}"
+                                                data-level="{{ s.course_level }}"
+                                                data-semester="{{ s.semester }}"
+                                                data-role="{{ s.role }}"
+                                                data-job="{{ s.target_job }}"
+                                                class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">
+                                            Edit
+                                        </button>
+                                        {% if current_user and s.user_id != current_user.user_id %}
+                                            <button type="button" onclick="toggleStudentStatus({{ s.user_id }}, this)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">
+                                                {{ 'Block' if s.is_active else 'Activate' }}
+                                            </button>
+                                            <form action="/admin/students/{{ s.user_id }}/delete" method="POST" onsubmit="return confirm('Delete account for {{ s.full_name }}?')">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Delete</button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: RESOURCES & PHYSICAL BOOKS -->
+        <section id="tabPanel-catalog" class="admin-tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Add New Physical Book -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4 text-indigo-700">Add Physical Book to Library</h3>
+                    <form action="/admin/books/add" method="POST" class="space-y-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="text" name="title" required maxlength="200" placeholder="Book Title" class="w-full p-2 border rounded-lg text-sm">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" name="author" required maxlength="150" placeholder="Author Name" class="w-full p-2 border rounded-lg text-sm">
+                            <input type="text" name="subject" required maxlength="100" placeholder="Subject / Category" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <input type="number" name="available_copies" min="0" value="3" required placeholder="Stock Count" class="w-full p-2 border rounded-lg text-sm">
+                        <textarea name="preview_text" rows="3" maxlength="4000" placeholder="Book preview excerpt (optional)" class="w-full p-2 border rounded-lg text-sm"></textarea>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">Add Physical Book</button>
+                    </form>
+                </div>
+
+                <!-- Add CodexLibra Resource / Upload PDF -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4 text-purple-700">Upload PDF or Add CodexLibra Resource</h3>
+                    <form action="/admin/resources/add" method="POST" enctype="multipart/form-data" class="space-y-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="text" name="title" required maxlength="255" placeholder="Resource Title" class="w-full p-2 border rounded-lg text-sm">
+                        <div class="grid grid-cols-3 gap-2">
+                            <select name="branch" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                                {% for b in branches %}
+                                    <option value="{{ b.code }}">{{ b.code }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="course_level" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                                <option value="Diploma">Diploma</option>
+                                <option value="BTech" selected>B.Tech</option>
+                                <option value="GATE">GATE</option>
+                            </select>
+                            <select name="semester" class="w-full p-2 border rounded-lg text-xs bg-white">
+                                <option value="0">All Sem</option>
+                                {% for sem in semesters %}
+                                    <option value="{{ sem }}">Sem {{ sem }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select name="type" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                                {% for t in resource_types %}
+                                    <option value="{{ t }}">{{ t }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="difficulty" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                                {% for d in difficulties %}
+                                    <option value="{{ d }}">{{ d }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="number" name="stock_count" min="0" value="0" placeholder="Stock (Books)" class="w-full p-2 border rounded-lg text-xs">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" name="source_platform" required maxlength="100" value="CodexLibra" placeholder="Source (NPTEL, YouTube...)" class="w-full p-2 border rounded-lg text-sm">
+                            <input type="text" name="author_or_faculty" maxlength="150" placeholder="Author / IIT Faculty" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <input type="text" name="tags" maxlength="300" placeholder="Tags (comma-separated: dsa, python, gate)" class="w-full p-2 border rounded-lg text-sm">
+                        <input type="url" name="url" maxlength="500" placeholder="https://... NPTEL / YouTube / OpenStax Link" class="w-full p-2 border rounded-lg text-sm">
+                        <div class="bg-purple-50 border border-purple-100 rounded-lg p-2">
+                            <label class="block text-xs font-semibold text-purple-800 mb-1">Or Upload PDF (.pdf, max 16MB -&gt; static/uploads/)</label>
+                            <input type="file" name="pdf_file" accept=".pdf,application/pdf" class="w-full text-xs text-slate-700">
+                        </div>
+                        <textarea name="description" rows="2" required maxlength="4000" placeholder="Readable description / summary notes" class="w-full p-2 border rounded-lg text-sm"></textarea>
+                        <textarea name="full_content" rows="3" maxlength="12000" placeholder="Detailed Syllabus Units, Formulas, Solved Examples & PYQs (optional auto-generated)" class="w-full p-2 border rounded-lg text-xs"></textarea>
+                        <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">Save Resource</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-lg font-bold mb-3 text-slate-800">Manage Physical Books &amp; Stock ({{ books|length }})</h3>
+                    <div class="divide-y max-h-96 overflow-y-auto">
+                        {% for b in books %}
+                        <div class="py-2.5 flex flex-wrap justify-between items-center gap-2 text-sm">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-800">{{ b.title }}</p>
+                                <p class="text-xs text-slate-500">{{ b.author }} &bull; {{ b.subject }}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <form action="/admin/books/{{ b.book_id }}/stock" method="POST" class="flex items-center gap-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="number" name="available_copies" min="0" value="{{ b.available_copies }}" class="w-16 p-1 border rounded text-xs text-center">
+                                    <button type="submit" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-2 py-1 rounded text-xs font-semibold cursor-pointer">Update</button>
+                                </form>
+                                <form action="/admin/books/{{ b.book_id }}/delete" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded text-xs font-semibold cursor-pointer">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                    <h3 class="text-lg font-bold mb-3 text-slate-800">Manage CodexLibra Resources ({{ resources|length }})</h3>
+                    <div class="divide-y max-h-96 overflow-y-auto">
+                        {% for m in resources %}
+                        <div class="py-2.5 flex justify-between items-center gap-3 text-sm">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-800 truncate">{{ m.title }}</p>
+                                <p class="text-xs text-slate-500">{{ m.branch }} &bull; {{ m.course_level }} &bull; {{ m.type }} &bull; {{ m.difficulty }}</p>
+                            </div>
+                            <div class="flex gap-1.5 shrink-0">
+                                <button type="button"
+                                        onclick="openEditMaterial(this)"
+                                        data-id="{{ m.id }}"
+                                        data-title="{{ m.title }}"
+                                        data-branch="{{ m.branch }}"
+                                        data-level="{{ m.course_level }}"
+                                        data-semester="{{ m.semester }}"
+                                        data-type="{{ m.type }}"
+                                        data-difficulty="{{ m.difficulty }}"
+                                        data-tags="{{ m.tags }}"
+                                        data-stock="{{ m.stock_count }}"
+                                        data-platform="{{ m.source_platform }}"
+                                        data-author="{{ m.author_or_faculty }}"
+                                        data-url="{{ m.url }}"
+                                        data-notes="{{ m.description }}"
+                                        data-full-content="{{ m.full_content or m.description }}"
+                                        class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">
+                                    Edit
+                                </button>
+                                <form action="/admin/resources/{{ m.id }}/delete" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: BOOK ISSUES & AI CHAT LOGS -->
+        <section id="tabPanel-issues" class="admin-tab-panel hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                <h3 class="text-lg font-bold mb-4 text-emerald-700">Physical Book Issue / Return Logger</h3>
+                {% if issues %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                            <tr>
+                                <th class="p-3">ID</th>
+                                <th class="p-3">Student</th>
+                                <th class="p-3">Book</th>
+                                <th class="p-3">Stock</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3">Requested (IST)</th>
+                                <th class="p-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            {% for item in issues %}
+                            <tr>
+                                <td class="p-3 font-mono text-xs">#{{ item.issue_id }}</td>
+                                <td class="p-3">
+                                    {{ item.full_name }}
+                                    <span class="text-xs text-slate-500">(@{{ item.username }})</span>
+                                    {% if item.registration_number %}
+                                        <div class="text-[11px] text-indigo-700 font-semibold">Reg: {{ item.registration_number }}{% if item.college_name %} &bull; {{ item.college_name }}{% endif %}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="p-3 font-semibold">{{ item.book_title }}</td>
+                                <td class="p-3">{{ item.available_copies }}</td>
+                                <td class="p-3">
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                                        {% if item.status == 'approved' %}bg-emerald-100 text-emerald-800
+                                        {% elif item.status == 'pending' %}bg-amber-100 text-amber-800
+                                        {% elif item.status == 'returned' %}bg-blue-100 text-blue-800
+                                        {% else %}bg-red-100 text-red-800{% endif %}">
+                                        {{ item.status|title }}
+                                    </span>
+                                </td>
+                                <td class="p-3 text-xs text-slate-500">{{ item.requested_at|ist_time }}</td>
+                                <td class="p-3 flex gap-2">
+                                    {% if item.status == 'pending' %}
+                                        <form action="/admin/issues/{{ item.issue_id }}/approve" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Approve</button>
+                                        </form>
+                                        <form action="/admin/issues/{{ item.issue_id }}/reject" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Reject</button>
+                                        </form>
+                                    {% elif item.status == 'approved' %}
+                                        <form action="/admin/issues/{{ item.issue_id }}/return" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Mark Returned</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-xs text-slate-400">Completed</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <p class="text-sm text-slate-500">No book issue requests yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- AI Chat Logs Control -->
+            <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h3 class="text-lg font-bold text-slate-800">AI Study Chat History Logs ({{ chat_logs|length }})</h3>
+                    <a href="/branch-chat" class="text-xs font-bold text-indigo-600 hover:underline">Moderate Branch Chat &rarr;</a>
+                </div>
+                {% if chat_logs %}
+                <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-600 uppercase text-xs sticky top-0">
+                            <tr>
+                                <th class="p-2.5">Alias &amp; Branch</th>
+                                <th class="p-2.5">Message</th>
+                                <th class="p-2.5">Time (IST)</th>
+                                <th class="p-2.5">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            {% for c in chat_logs %}
+                            <tr>
+                                <td class="p-2.5 text-xs">
+                                    <span class="font-bold text-indigo-700">{{ c.masked_alias }}</span>
+                                    <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{ c.branch_code }}</span>
+                                </td>
+                                <td class="p-2.5 text-xs text-slate-700 max-w-md truncate">{{ c.message }}</td>
+                                <td class="p-2.5 text-xs text-slate-500">{{ c.created_at|ist_time }}</td>
+                                <td class="p-2.5">
+                                    <form action="/admin/chats/{{ c.chat_id }}/delete" method="POST">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <p class="text-sm text-slate-500">No chat logs found.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- TAB 5: SYSTEM, GIT SNAPSHOT & DATABASE BACKUP/RESTORE -->
+        <section id="tabPanel-system" class="admin-tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Git Version Snapshot -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-900">Git Version Snapshot Control</h3>
+                        <button type="button" onclick="refreshGitLog()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer">Refresh</button>
+                    </div>
+                    <form onsubmit="return saveGitSnapshot(event)" class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="gitCommitMsg" maxlength="120" placeholder="Snapshot message (e.g. Pre-deploy release)" class="flex-1 p-2 border rounded-lg text-xs">
+                        <button type="submit" id="gitSnapshotBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
+                            Save System Snapshot (Git Commit)
+                        </button>
+                    </form>
+                    <div id="gitCommitsContainer" class="divide-y border border-slate-200 rounded-xl max-h-72 overflow-y-auto">
+                        {% if git_info.commits %}
+                            {% for gc in git_info.commits %}
+                            <div class="p-3 text-xs flex justify-between items-start gap-2">
+                                <div>
+                                    <span class="font-mono font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">{{ gc.hash }}</span>
+                                    <span class="font-semibold text-slate-800 ml-1.5">{{ gc.message }}</span>
+                                </div>
+                                <span class="text-slate-400 shrink-0">{{ gc.date }}</span>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 text-xs text-slate-500">No Git commits recorded yet. Click Save System Snapshot to create one.</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Database Backup & Restore -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-5">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">SQLite Database Backup &amp; Restore</h3>
+                        <p class="text-xs text-slate-500 mt-1">Download a consistent snapshot of smart_library.db or safely restore from a verified .db backup.</p>
+                    </div>
+
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-bold text-emerald-900">Download Live Database (.db)</p>
+                            <p class="text-xs text-emerald-700">Includes users, 79+ resources, OTPs, issues, and Branch Chat</p>
+                        </div>
+                        <a href="/admin/system/backup" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold">
+                            Download Database (.db)
+                        </a>
+                    </div>
+
+                    <form action="/admin/system/restore" method="POST" enctype="multipart/form-data" class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3" onsubmit="return confirm('Restore database from uploaded .db file? Current data will be replaced.')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <div>
+                            <p class="text-sm font-bold text-amber-900">Restore Database (.db)</p>
+                            <p class="text-xs text-amber-800">Validated via SQLite header &amp; CodexLibra schema check before replacing</p>
+                        </div>
+                        <input type="file" name="db_file" accept=".db" required class="w-full text-xs text-slate-700">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
+                            Upload &amp; Restore Backup
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Edit Student Modal -->
+    <div id="editStudentModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) closeEditStudentModal()">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative">
+            <button type="button" onclick="closeEditStudentModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Edit Account Profile &amp; Role</h3>
+            <form id="editStudentForm" method="POST" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                        <input type="text" id="esName" name="full_name" required maxlength="120" class="w-full p-2 border rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Role</label>
+                        <select id="esRole" name="role" class="w-full p-2 border rounded-lg text-sm bg-white">
+                            <option value="student">Student</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Registration No.</label>
+                        <input type="text" id="esReg" name="registration_number" maxlength="60" class="w-full p-2 border rounded-lg text-sm uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Batch Year</label>
+                        <input type="text" id="esBatch" name="batch_year" maxlength="30" class="w-full p-2 border rounded-lg text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">College / Institute</label>
+                    <input type="text" id="esCollege" name="college_name" maxlength="180" class="w-full p-2 border rounded-lg text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="esBranch" name="branch" class="w-full p-2 border rounded-lg text-xs bg-white">
+                        {% for b in branches %}
+                            <option value="{{ b.code }}">{{ b.code }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="esLevel" name="course_level" class="w-full p-2 border rounded-lg text-xs bg-white">
+                        <option value="Diploma">Diploma</option>
+                        <option value="BTech">B.Tech</option>
+                        <option value="GATE">GATE</option>
+                    </select>
+                    <select id="esSem" name="semester" class="w-full p-2 border rounded-lg text-xs bg-white">
+                        {% for sem in semesters %}
+                            <option value="{{ sem }}">Sem {{ sem }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="text" id="esJob" name="target_job" maxlength="100" placeholder="Target Job" class="w-full p-2 border rounded-lg text-sm">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditStudentModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer">Cancel</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Resource Modal -->
+    <div id="editMaterialModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) closeEditMaterial()">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative">
+            <button type="button" onclick="closeEditMaterial()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Edit CodexLibra Resource</h3>
+            <form id="editMaterialForm" method="POST" enctype="multipart/form-data" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="text" id="editTitle" name="title" required maxlength="255" class="w-full p-2 border rounded-lg text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="editBranch" name="branch" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                        {% for b in branches %}
+                            <option value="{{ b.code }}">{{ b.code }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="editLevel" name="course_level" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                        <option value="Diploma">Diploma</option>
+                        <option value="BTech">B.Tech</option>
+                        <option value="GATE">GATE</option>
+                    </select>
+                    <select id="editSemester" name="semester" class="w-full p-2 border rounded-lg text-xs bg-white">
+                        <option value="0">All Sem</option>
+                        {% for sem in semesters %}
+                            <option value="{{ sem }}">Sem {{ sem }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="editType" name="type" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                        {% for t in resource_types %}
+                            <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="editDifficulty" name="difficulty" required class="w-full p-2 border rounded-lg text-xs bg-white">
+                        {% for d in difficulties %}
+                            <option value="{{ d }}">{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" id="editStock" name="stock_count" min="0" class="w-full p-2 border rounded-lg text-xs">
+                </div>
+                <input type="text" id="editTags" name="tags" maxlength="300" placeholder="Tags" class="w-full p-2 border rounded-lg text-sm">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="editPlatform" name="source_platform" required maxlength="100" class="w-full p-2 border rounded-lg text-sm">
+                    <input type="text" id="editAuthor" name="author_or_faculty" maxlength="150" placeholder="Author / Faculty" class="w-full p-2 border rounded-lg text-sm">
+                </div>
+                <input type="text" id="editUrl" name="url" maxlength="500" placeholder="URL or /uploads/..." class="w-full p-2 border rounded-lg text-sm">
+                <div class="bg-slate-50 border rounded-lg p-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Replace PDF (optional, .pdf)</label>
+                    <input type="file" name="pdf_file" accept=".pdf,application/pdf" class="w-full text-xs">
+                </div>
+                <textarea id="editNotes" name="description" rows="2" required maxlength="4000" class="w-full p-2 border rounded-lg text-sm"></textarea>
+                <textarea id="editFullContent" name="full_content" rows="4" maxlength="12000" placeholder="Detailed Syllabus Notes, Formulas, Solved Examples & PYQs" class="w-full p-2 border rounded-lg text-xs"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeEditMaterial()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer">Cancel</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% include '_codex_footer.html' %}
+
+    <script>
+        const INITIAL_ANALYTICS = {{ analytics | tojson }};
+        const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const charts = {};
+
+        function showAdminToast(msg, isError = false) {
+            const el = document.getElementById('adminToast');
+            el.textContent = msg;
+            el.className = isError
+                ? 'p-3 rounded-xl text-sm font-medium bg-red-100 text-red-700 border border-red-200'
+                : 'p-3 rounded-xl text-sm font-medium bg-emerald-100 text-emerald-800 border border-emerald-200';
+            el.classList.remove('hidden');
+        }
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.admin-tab-btn').forEach(b => {
+                b.classList.remove('bg-indigo-600', 'text-white');
+                b.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            document.getElementById(`tabPanel-${tabName}`)?.classList.remove('hidden');
+            const btn = document.getElementById(`tabBtn-${tabName}`);
+            if (btn) {
+                btn.classList.add('bg-indigo-600', 'text-white');
+                btn.classList.remove('bg-slate-100', 'text-slate-700');
+            }
+        }
+
+        function renderCharts(data) {
+            if (typeof Chart === 'undefined') return;
+            Object.values(charts).forEach(c => c && c.destroy());
+
+            charts.traffic = new Chart(document.getElementById('chartDailyTraffic'), {
+                type: 'line',
+                data: {
+                    labels: data.daily_traffic.labels,
+                    datasets: [{
+                        label: 'User Activity Events',
+                        data: data.daily_traffic.events,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.15)',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            charts.branch = new Chart(document.getElementById('chartBranchDistribution'), {
+                type: 'bar',
+                data: {
+                    labels: data.branch_breakdown.map(b => b.branch),
+                    datasets: [
+                        { label: 'Resources', data: data.branch_breakdown.map(b => b.resources), backgroundColor: '#6366f1' },
+                        { label: 'Students', data: data.branch_breakdown.map(b => b.students), backgroundColor: '#10b981' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            charts.trending = new Chart(document.getElementById('chartTrendingSubjects'), {
+                type: 'bar',
+                data: {
+                    labels: data.trending_subjects.map(t => t.title),
+                    datasets: [
+                        { label: 'Views', data: data.trending_subjects.map(t => t.views), backgroundColor: '#8b5cf6' },
+                        { label: 'Likes', data: data.trending_subjects.map(t => t.likes), backgroundColor: '#f43f5e' }
+                    ]
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false }
+            });
+
+            const ist = data.issue_stats;
+            charts.issues = new Chart(document.getElementById('chartIssueStats'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Approved', 'Returned', 'Rejected', 'Available Stock'],
+                    datasets: [{
+                        data: [ist.pending, ist.approved, ist.returned, ist.rejected, ist.total_stock],
+                        backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#6366f1']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        async function refreshAnalytics() {
+            const branch = document.getElementById('analyticsBranchFilter').value;
+            document.getElementById('analyticsCsvBtn').href = `/admin/analytics/export.csv?branch=${encodeURIComponent(branch)}`;
+            const res = await fetch(`/admin/api/analytics?branch=${encodeURIComponent(branch)}`);
+            const data = await res.json();
+            if (data.ok) renderCharts(data);
+        }
+
+        function filterStudents() {
+            const q = document.getElementById('stuSearch').value.trim().toLowerCase();
+            const br = document.getElementById('stuBranchFilter').value;
+            const lv = document.getElementById('stuLevelFilter').value;
+            const sm = document.getElementById('stuSemFilter').value;
+            document.querySelectorAll('.student-row').forEach(row => {
+                const okQ = !q || (row.dataset.search || '').includes(q);
+                const okBr = br === 'ALL' || row.dataset.branch === br;
+                const okLv = lv === 'ALL' || row.dataset.level === lv;
+                const okSm = sm === 'ALL' || row.dataset.semester === sm;
+                row.classList.toggle('hidden', !(okQ && okBr && okLv && okSm));
+            });
+        }
+
+        function openEditStudentModal(btn) {
+            document.getElementById('editStudentForm').action = `/admin/students/${btn.dataset.id}/edit`;
+            document.getElementById('esName').value = btn.dataset.name || '';
+            document.getElementById('esRole').value = btn.dataset.role || 'student';
+            document.getElementById('esReg').value = btn.dataset.reg || '';
+            document.getElementById('esBatch').value = btn.dataset.batch || '';
+            document.getElementById('esCollege').value = btn.dataset.college || '';
+            document.getElementById('esBranch').value = btn.dataset.branch || 'CSE';
+            document.getElementById('esLevel').value = btn.dataset.level || 'BTech';
+            document.getElementById('esSem').value = btn.dataset.semester || '1';
+            document.getElementById('esJob').value = btn.dataset.job || '';
+            const modal = document.getElementById('editStudentModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditStudentModal() {
+            const modal = document.getElementById('editStudentModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function toggleStudentStatus(userId, btn) {
+            const res = await fetch(`/admin/students/${userId}/toggle-status`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRFToken': CSRF_TOKEN }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showAdminToast(data.error || 'Could not update status.', true);
+                return;
+            }
+            const badge = document.getElementById(`stuStatusBadge-${userId}`);
+            if (badge) {
+                badge.textContent = data.status_label;
+                badge.className = data.is_active
+                    ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+            }
+            btn.textContent = data.is_active ? 'Block' : 'Activate';
+            showAdminToast(`Account status set to ${data.status_label}.`, false);
+        }
+
+        function renderGitCommits(commits) {
+            const box = document.getElementById('gitCommitsContainer');
+            box.replaceChildren();
+            if (!commits || commits.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'p-4 text-xs text-slate-500';
+                empty.textContent = 'No Git commits recorded yet.';
+                box.appendChild(empty);
+                return;
+            }
+            commits.forEach(gc => {
+                const row = document.createElement('div');
+                row.className = 'p-3 text-xs flex justify-between items-start gap-2';
+                const left = document.createElement('div');
+                const hashSpan = document.createElement('span');
+                hashSpan.className = 'font-mono font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded';
+                hashSpan.textContent = gc.hash;
+                const msgSpan = document.createElement('span');
+                msgSpan.className = 'font-semibold text-slate-800 ml-1.5';
+                msgSpan.textContent = gc.message;
+                left.appendChild(hashSpan);
+                left.appendChild(msgSpan);
+                const dateSpan = document.createElement('span');
+                dateSpan.className = 'text-slate-400 shrink-0';
+                dateSpan.textContent = gc.date;
+                row.appendChild(left);
+                row.appendChild(dateSpan);
+                box.appendChild(row);
+            });
+        }
+
+        async function refreshGitLog() {
+            const res = await fetch('/admin/system/git-log');
+            const data = await res.json();
+            if (data.ok) renderGitCommits(data.commits);
+        }
+
+        async function saveGitSnapshot(event) {
+            event.preventDefault();
+            const btn = document.getElementById('gitSnapshotBtn');
+            const msgInput = document.getElementById('gitCommitMsg');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/admin/system/git-snapshot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+                    body: JSON.stringify({ commit_message: msgInput.value })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    showAdminToast(data.error || 'Snapshot failed.', true);
+                } else {
+                    msgInput.value = '';
+                    showAdminToast(data.message, false);
+                    renderGitCommits(data.commits || []);
+                }
+            } finally {
+                btn.disabled = false;
+            }
+            return false;
+        }
+
+        function openEditMaterial(btn) {
+            document.getElementById('editMaterialForm').action = `/admin/resources/${btn.dataset.id}/edit`;
+            document.getElementById('editTitle').value = btn.dataset.title;
+            document.getElementById('editBranch').value = btn.dataset.branch;
+            document.getElementById('editLevel').value = btn.dataset.level;
+            document.getElementById('editSemester').value = btn.dataset.semester || '0';
+            document.getElementById('editType').value = btn.dataset.type;
+            document.getElementById('editDifficulty').value = btn.dataset.difficulty;
+            document.getElementById('editStock').value = btn.dataset.stock || '0';
+            document.getElementById('editTags').value = btn.dataset.tags;
+            document.getElementById('editPlatform').value = btn.dataset.platform;
+            document.getElementById('editAuthor').value = btn.dataset.author;
+            document.getElementById('editUrl').value = btn.dataset.url;
+            document.getElementById('editNotes').value = btn.dataset.notes;
+            document.getElementById('editFullContent').value = btn.dataset.fullContent || btn.dataset.notes;
+            const modal = document.getElementById('editMaterialModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditMaterial() {
+            const modal = document.getElementById('editMaterialModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        renderCharts(INITIAL_ANALYTICS);
+    </script>
+</body>
+</html>

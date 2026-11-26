@@ -1,0 +1,815 @@
+<!-- CodexLibra AI-Powered Adaptive Feed & Discovery Hub -->
+<section class="mb-10 space-y-8">
+    <div id="studyToastBanner" class="hidden p-3 rounded-lg text-sm font-medium"></div>
+
+    <!-- Search & Multi-Faceted Filter Bar -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-slate-900">Intelligent Knowledge Discovery</h2>
+                <p class="text-xs text-slate-500">Synonym-aware search (try: ML, AI, DSA, DBMS, OS, CN, Web, JE) &bull; Re-ranked by your semester &amp; interests</p>
+            </div>
+            <span id="materialCount" class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full">
+                {{ resources|length }} Resource(s)
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="relative lg:col-span-2">
+                <input type="text"
+                       id="matSearch"
+                       autocomplete="off"
+                       value="{{ initial_query | default('') }}"
+                       placeholder="Search ML, DSA, OS, React, SSC JE, GATE..."
+                       class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div id="searchSuggestionsBox"
+                     class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-72 overflow-y-auto">
+                </div>
+            </div>
+
+            <select id="levelFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="ALL">All Levels</option>
+                <option value="Diploma" {{ 'selected' if default_level == 'Diploma' else '' }}>Diploma</option>
+                <option value="BTech" {{ 'selected' if default_level == 'BTech' else '' }}>B.Tech</option>
+                <option value="GATE" {{ 'selected' if default_level == 'GATE' else '' }}>GATE</option>
+            </select>
+
+            <select id="branchFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="ALL">All Branches</option>
+                {% for b in branches %}
+                    <option value="{{ b.code }}" {{ 'selected' if default_branch == b.code else '' }}>{{ b.code }} - {{ b.name }}</option>
+                {% endfor %}
+            </select>
+
+            <select id="semesterFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="ALL">All Semesters</option>
+                {% for sem in semesters %}
+                    <option value="{{ sem }}">Semester {{ sem }}</option>
+                {% endfor %}
+            </select>
+
+            <select id="typeFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="ALL">All Types</option>
+                {% for t in resource_types %}
+                    <option value="{{ t }}">{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+                <select id="difficultyFilter" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                    <option value="ALL">All Difficulties</option>
+                    {% for d in difficulties %}
+                        <option value="{{ d }}">{{ d }}</option>
+                    {% endfor %}
+                </select>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" id="bookmarkedOnly" class="rounded">
+                    Saved in My Library Only
+                </label>
+            </div>
+            <button type="button" id="resetMatFilters" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold cursor-pointer">
+                Reset Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Important Subjects for Your Target Job (Shown for Logged-in Users) -->
+    {% if current_user and feed.target_job_guide and feed.target_job_guide.subjects %}
+    <div class="bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200 p-4 rounded-2xl shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Important Subjects for Your Target Job: <span class="text-indigo-700">{{ feed.target_job_guide.target_job }}</span></h3>
+                <p class="text-xs text-slate-600">Must-study topics for {{ current_user.branch }} &bull; Click any subject to open curated materials</p>
+            </div>
+            <a href="/profile" class="text-xs font-semibold text-indigo-700 hover:underline">Change Goal &rarr;</a>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            {% for subj in feed.target_job_guide.subjects %}
+                <a href="{{ subj.url }}" class="bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800 transition">
+                    {{ subj.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 1: Recommended for You / Trending Resources -->
+    {% if feed.recommended %}
+    <div>
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">{{ feed.recommended_heading }}</h3>
+                <p class="text-xs text-slate-500">
+                    {% if feed.is_personalized %}
+                        Curated dynamically for your branch, semester &amp; career goal
+                    {% else %}
+                        Most viewed &amp; liked engineering materials &bull; <a href="/login" class="text-indigo-600 underline font-semibold">Login for AI personalization</a>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for item in feed.recommended %}
+                {% set card_badge = item.rec_reason or 'Recommended Pick' %}
+                <div class="bg-white rounded-2xl shadow-sm border border-indigo-100 p-4 flex flex-col justify-between hover:shadow-md transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">{{ card_badge }}</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ item.type }}</span>
+                        </div>
+                        <p class="text-[11px] font-semibold text-indigo-600">{{ item.branch }} &bull; {{ 'B.Tech' if item.course_level == 'BTech' else item.course_level }} &bull; {{ item.difficulty }}</p>
+                        <h4 class="text-sm font-bold text-slate-900 mt-1 line-clamp-2">{{ item.title }}</h4>
+                        <p class="text-xs text-slate-600 mt-2 line-clamp-2">{{ item.description }}</p>
+                    </div>
+                    <div class="mt-3 pt-3 border-t flex items-center justify-between gap-2">
+                        <button type="button"
+                                onclick="openResourceViewer(this)"
+                                data-id="{{ item.id }}"
+                                data-title="{{ item.title }}"
+                                data-meta="{{ item.branch }} • {{ item.course_level }} • {{ item.type }} • {{ item.difficulty }} • {{ item.source_platform }}"
+                                data-notes="{{ item.description }}"
+                                data-full-content="{{ item.full_content or item.description }}"
+                                data-tags="{{ item.tags }}"
+                                data-views="{{ item.views }}"
+                                data-likes="{{ item.likes }}"
+                                data-liked="{{ '1' if item.is_liked else '0' }}"
+                                data-bookmarked="{{ '1' if item.is_bookmarked else '0' }}"
+                                data-download="/resources/{{ item.id }}/download"
+                                data-url="{{ item.url }}"
+                                data-embed="{{ item.embed_url }}"
+                                data-is-pdf="{{ '1' if item.is_local_pdf else '0' }}"
+                                class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer">
+                            Open Resource
+                        </button>
+                        <button type="button" onclick="trackReaction({{ item.id }}, 'like', this)" class="px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer {{ 'bg-rose-50 text-rose-600 border-rose-200' if item.is_liked else 'bg-white text-slate-500 border-slate-200' }}">♥ {{ item.likes }}</button>
+                        <button type="button" onclick="trackReaction({{ item.id }}, 'bookmark', this)" class="px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer {{ 'bg-amber-50 text-amber-700 border-amber-200' if item.is_bookmarked else 'bg-white text-slate-500 border-slate-200' }}">★</button>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 2: Because You Viewed -->
+    {% if feed.because_title and feed.because_items %}
+    <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Because you viewed <span class="text-indigo-600">"{{ feed.because_title }}"</span></h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {% for item in feed.because_items %}
+            <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+                <div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">{{ item.rec_reason }}</span>
+                    <h4 class="text-sm font-bold text-slate-900 mt-1.5 line-clamp-2">{{ item.title }}</h4>
+                    <p class="text-[11px] text-slate-500 mt-1">{{ item.branch }} &bull; {{ item.type }} &bull; {{ item.difficulty }}</p>
+                </div>
+                <button type="button"
+                        onclick="openResourceViewer(this)"
+                        data-id="{{ item.id }}"
+                        data-title="{{ item.title }}"
+                        data-meta="{{ item.branch }} • {{ item.course_level }} • {{ item.type }} • {{ item.difficulty }}"
+                        data-notes="{{ item.description }}"
+                        data-tags="{{ item.tags }}"
+                        data-views="{{ item.views }}"
+                        data-likes="{{ item.likes }}"
+                        data-liked="{{ '1' if item.is_liked else '0' }}"
+                        data-bookmarked="{{ '1' if item.is_bookmarked else '0' }}"
+                        data-download="/resources/{{ item.id }}/download"
+                        data-url="{{ item.url }}"
+                        data-embed="{{ item.embed_url }}"
+                        data-is-pdf="{{ '1' if item.is_local_pdf else '0' }}"
+                        class="mt-3 w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-1.5 rounded-lg cursor-pointer">
+                    Explore
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 3: Continue Learning / Recently Viewed -->
+    {% if feed.continue_learning %}
+    <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Continue Learning / Recently Viewed</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for item in feed.continue_learning %}
+            <div class="bg-white rounded-xl border border-emerald-100 p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center text-[11px] font-semibold text-emerald-700 mb-1">
+                        <span>{{ item.branch }} &bull; {{ item.type }}</span>
+                        <span>{{ item.completion_pct }}% Complete</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900 line-clamp-1">{{ item.title }}</h4>
+                    <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+                        <div class="bg-emerald-500 h-1.5 rounded-full" style="width: {{ item.completion_pct }}%"></div>
+                    </div>
+                </div>
+                <div class="mt-3 flex gap-2">
+                    <button type="button"
+                            onclick="openResourceViewer(this)"
+                            data-id="{{ item.id }}"
+                            data-title="{{ item.title }}"
+                            data-meta="{{ item.branch }} • {{ item.course_level }} • {{ item.type }} • {{ item.difficulty }}"
+                            data-notes="{{ item.description }}"
+                            data-tags="{{ item.tags }}"
+                            data-views="{{ item.views }}"
+                            data-likes="{{ item.likes }}"
+                            data-liked="{{ '1' if item.is_liked else '0' }}"
+                            data-bookmarked="{{ '1' if item.is_bookmarked else '0' }}"
+                            data-download="/resources/{{ item.id }}/download"
+                            data-url="{{ item.url }}"
+                            data-embed="{{ item.embed_url }}"
+                            data-is-pdf="{{ '1' if item.is_local_pdf else '0' }}"
+                            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 rounded-lg cursor-pointer">
+                        Resume
+                    </button>
+                    <button type="button" onclick="markCompleted({{ item.id }})" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+                        ✓ Done
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 4: Adaptive Semester Learning Path (Beginner -> Intermediate -> Advanced) -->
+    {% if feed.learning_path %}
+    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-md">
+        <h3 class="text-lg font-bold mb-1">{{ feed.learning_path_heading }}</h3>
+        <p class="text-xs text-slate-400 mb-4">Structured progression from foundational concepts to exam/interview mastery</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {% for step in feed.learning_path %}
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-500 text-white">{{ step.rec_reason }}</span>
+                    <h4 class="text-sm font-bold text-white mt-2">{{ step.title }}</h4>
+                    <p class="text-xs text-slate-300 mt-1 line-clamp-2">{{ step.description }}</p>
+                </div>
+                <button type="button"
+                        onclick="openResourceViewer(this)"
+                        data-id="{{ step.id }}"
+                        data-title="{{ step.title }}"
+                        data-meta="{{ step.branch }} • {{ step.course_level }} • {{ step.type }} • {{ step.difficulty }}"
+                        data-notes="{{ step.description }}"
+                        data-full-content="{{ step.full_content or step.description }}"
+                        data-tags="{{ step.tags }}"
+                        data-views="{{ step.views }}"
+                        data-likes="{{ step.likes }}"
+                        data-liked="{{ '1' if step.is_liked else '0' }}"
+                        data-bookmarked="{{ '1' if step.is_bookmarked else '0' }}"
+                        data-download="/resources/{{ step.id }}/download"
+                        data-url="{{ step.url }}"
+                        data-embed="{{ step.embed_url }}"
+                        data-is-pdf="{{ '1' if step.is_local_pdf else '0' }}"
+                        class="mt-3 w-full bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg cursor-pointer">
+                    Start Step {{ loop.index }}
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 5: Trending in Your Branch -->
+    {% if feed.trending_in_branch %}
+    <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">{{ feed.trending_branch_heading }}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for item in feed.trending_in_branch %}
+            <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center text-[10px] mb-1.5">
+                        <span class="font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">{{ item.rec_reason }}</span>
+                        <span class="font-semibold text-slate-500">{{ item.difficulty }}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900 line-clamp-1">{{ item.title }}</h4>
+                    <p class="text-xs text-slate-600 mt-1 line-clamp-2">{{ item.description }}</p>
+                </div>
+                <button type="button"
+                        onclick="openResourceViewer(this)"
+                        data-id="{{ item.id }}"
+                        data-title="{{ item.title }}"
+                        data-meta="{{ item.branch }} • {{ item.course_level }} • {{ item.type }} • {{ item.difficulty }}"
+                        data-notes="{{ item.description }}"
+                        data-tags="{{ item.tags }}"
+                        data-views="{{ item.views }}"
+                        data-likes="{{ item.likes }}"
+                        data-liked="{{ '1' if item.is_liked else '0' }}"
+                        data-bookmarked="{{ '1' if item.is_bookmarked else '0' }}"
+                        data-download="/resources/{{ item.id }}/download"
+                        data-url="{{ item.url }}"
+                        data-embed="{{ item.embed_url }}"
+                        data-is-pdf="{{ '1' if item.is_local_pdf else '0' }}"
+                        class="mt-3 w-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-1.5 rounded-lg cursor-pointer">
+                    View Resource
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ROW 6: Physical Books Available in Library (CSRF + Server-side stock_count validation) -->
+    {% if feed.physical_books %}
+    <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Physical Books Available in Library</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for b in feed.physical_books %}
+            {% set req_status = user_requests.get('res_' ~ b.id) %}
+            <div class="bg-white rounded-xl border border-emerald-200 p-4 flex flex-col justify-between shadow-sm">
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">In Stock: {{ b.stock_count }}</span>
+                        <span class="text-[11px] font-semibold text-slate-500">{{ b.branch }} &bull; Sem {{ b.semester or 'All' }}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900">{{ b.title }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">Author: {{ b.author_or_faculty }}</p>
+                    <p class="text-xs text-slate-600 mt-2 line-clamp-2">{{ b.description }}</p>
+                </div>
+                <div class="mt-3 pt-2 border-t flex gap-2">
+                    <a href="{{ b.url }}" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2 px-3 rounded-lg">Preview</a>
+                    {% if req_status == 'pending' %}
+                        <button type="button" class="flex-1 bg-amber-100 text-amber-800 text-xs font-semibold py-2 px-3 rounded-lg cursor-not-allowed" disabled>Pending Approval</button>
+                    {% elif req_status == 'approved' %}
+                        <button type="button" class="flex-1 bg-emerald-100 text-emerald-800 text-xs font-semibold py-2 px-3 rounded-lg cursor-not-allowed" disabled>Issued to You</button>
+                    {% else %}
+                        <form action="/resources/{{ b.id }}/issue" method="POST" class="flex-1" onsubmit="return submitResourceIssue(event, {{ b.id }}, this)">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-lg cursor-pointer">
+                                Request Issue
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Full Filterable & Ranked CodexLibra Catalog -->
+    <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-3">All Ranked Knowledge Resources</h3>
+        <div id="materialsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for m in resources %}
+            <div class="mat-card bg-white p-5 rounded-2xl shadow-sm flex flex-col justify-between border border-slate-200"
+                 data-id="{{ m.id }}"
+                 data-branch="{{ m.branch }}"
+                 data-level="{{ m.course_level }}"
+                 data-semester="{{ m.semester }}"
+                 data-type="{{ m.type }}"
+                 data-difficulty="{{ m.difficulty }}"
+                 data-bookmarked="{{ '1' if m.is_bookmarked else '0' }}"
+                 data-search="{{ (m.title ~ ' ' ~ m.tags ~ ' ' ~ m.source_platform ~ ' ' ~ m.author_or_faculty ~ ' ' ~ m.description)|lower }}">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">{{ m.branch }}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">{{ 'B.Tech' if m.course_level == 'BTech' else m.course_level }}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ m.type }}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800">{{ m.difficulty }}</span>
+                        </div>
+                        <button type="button"
+                                onclick="trackReaction({{ m.id }}, 'bookmark', this)"
+                                class="text-xs px-2.5 py-1 rounded border font-semibold cursor-pointer {{ 'bg-amber-100 text-amber-800 border-amber-300' if m.is_bookmarked else 'bg-white text-slate-600 border-slate-300' }}">
+                            {{ '★ Saved' if m.is_bookmarked else '☆ Save' }}
+                        </button>
+                    </div>
+                    <p class="text-xs font-semibold text-indigo-600">{{ m.source_platform }}{% if m.semester %} &bull; Sem {{ m.semester }}{% endif %}</p>
+                    <h4 class="text-base font-bold text-slate-900 mt-1">{{ m.title }}</h4>
+                    {% if m.author_or_faculty %}
+                        <p class="text-xs text-slate-500 mt-0.5">By {{ m.author_or_faculty }}</p>
+                    {% endif %}
+                    <p class="text-xs text-slate-600 mt-2.5 line-clamp-3 leading-relaxed">{{ m.description }}</p>
+                </div>
+
+                <div class="mt-4 pt-3 border-t flex gap-2 items-center">
+                    <button type="button"
+                            onclick="openResourceViewer(this)"
+                            data-id="{{ m.id }}"
+                            data-title="{{ m.title }}"
+                            data-meta="{{ m.branch }} • {{ m.course_level }} • {{ m.type }} • {{ m.difficulty }} • {{ m.source_platform }}"
+                            data-notes="{{ m.description }}"
+                            data-full-content="{{ m.full_content or m.description }}"
+                            data-tags="{{ m.tags }}"
+                            data-views="{{ m.views }}"
+                            data-likes="{{ m.likes }}"
+                            data-liked="{{ '1' if m.is_liked else '0' }}"
+                            data-bookmarked="{{ '1' if m.is_bookmarked else '0' }}"
+                            data-download="/resources/{{ m.id }}/download"
+                            data-url="{{ m.url }}"
+                            data-embed="{{ m.embed_url }}"
+                            data-is-pdf="{{ '1' if m.is_local_pdf else '0' }}"
+                            class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-lg cursor-pointer">
+                        Open Resource
+                    </button>
+                    <button type="button" onclick="trackReaction({{ m.id }}, 'like', this)" class="px-2.5 py-2 rounded-lg border text-xs font-bold cursor-pointer {{ 'bg-rose-50 text-rose-600 border-rose-200' if m.is_liked else 'bg-white text-slate-600 border-slate-200' }}">♥ {{ m.likes }}</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="emptyMatState" class="hidden bg-white p-8 rounded-xl shadow text-center text-slate-500 mt-4">
+            No resources matched your search or filters. Click <strong>Reset Filters</strong> to explore all resources.
+        </div>
+    </div>
+</section>
+
+<!-- CodexLibra Adaptive Resource Viewer Modal -->
+<div id="resourceModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) closeResourceViewer()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
+        <button type="button" onclick="closeResourceViewer()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">&times;</button>
+        <p id="viewerMeta" class="text-xs font-bold text-indigo-600 uppercase"></p>
+        <h3 id="viewerTitle" class="text-xl font-bold text-slate-900 mt-1 mb-2"></h3>
+        <p id="viewerStats" class="text-xs text-slate-500 mb-3"></p>
+
+        <div id="viewerMediaBox" class="hidden mb-4">
+            <div class="aspect-video w-full rounded-xl overflow-hidden border bg-black">
+                <iframe id="viewerFrame" class="w-full h-full" src="" title="Resource Viewer" allowfullscreen></iframe>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 border rounded-xl p-4 mb-4 space-y-3">
+            <div>
+                <h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Summary &amp; Key Concepts</h4>
+                <pre id="viewerNotes" class="whitespace-pre-wrap text-sm text-slate-800 font-sans leading-relaxed"></pre>
+            </div>
+            <div id="viewerFullContentBox" class="border-t border-slate-200 pt-3">
+                <h4 class="text-xs font-bold uppercase text-indigo-700 mb-1">Detailed Syllabus Notes, Formulas, Solved Examples &amp; PYQs</h4>
+                <pre id="viewerFullContent" class="whitespace-pre-wrap text-xs sm:text-sm text-slate-800 font-sans leading-relaxed bg-white border border-slate-200 rounded-lg p-3 max-h-72 overflow-y-auto"></pre>
+            </div>
+        </div>
+
+        <div id="relatedBooksBox" class="hidden bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-4">
+            <h4 class="text-xs font-bold uppercase text-indigo-800 mb-2">Related Library Books (Available to Issue)</h4>
+            <div id="relatedBooksList" class="space-y-2"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-between items-center">
+            <div class="flex gap-2">
+                <button type="button" id="modalLikeBtn" onclick="modalReact('like')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer">♥ Like</button>
+                <button type="button" id="modalBookmarkBtn" onclick="modalReact('bookmark')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer">★ Save</button>
+                <button type="button" id="modalCompleteBtn" onclick="modalComplete()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer">✓ Mark Completed</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a id="viewerPrintBtn" href="#" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold">Print / Save as PDF</a>
+                <a id="viewerDownload" href="#" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Download Notes</a>
+                <a id="viewerSourceUrl" href="#" target="_blank" rel="noopener noreferrer" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Open Full Resource</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const IS_AUTHENTICATED = {{ 'true' if current_user else 'false' }};
+    let activeModalResourceId = null;
+
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+
+    function logUserActivity(payload) {
+        if (!IS_AUTHENTICATED) return;
+        fetch('/api/behaviour/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify(payload)
+        }).catch(() => {});
+    }
+
+    (function () {
+        const matSearch = document.getElementById('matSearch');
+        const suggestionsBox = document.getElementById('searchSuggestionsBox');
+        const branchFilter = document.getElementById('branchFilter');
+        const levelFilter = document.getElementById('levelFilter');
+        const semesterFilter = document.getElementById('semesterFilter');
+        const typeFilter = document.getElementById('typeFilter');
+        const difficultyFilter = document.getElementById('difficultyFilter');
+        const bookmarkedOnly = document.getElementById('bookmarkedOnly');
+        const matCards = Array.from(document.querySelectorAll('.mat-card'));
+        const materialCount = document.getElementById('materialCount');
+        const emptyMatState = document.getElementById('emptyMatState');
+
+        let suggestTimer = null;
+        let searchLogTimer = null;
+
+        async function syncRankedFilterResults() {
+            const q = matSearch.value.trim();
+            const b = branchFilter.value;
+            const l = levelFilter.value;
+            const sem = semesterFilter.value;
+            const t = typeFilter.value;
+            const diff = difficultyFilter.value;
+            const onlySaved = bookmarkedOnly.checked;
+
+            try {
+                const params = new URLSearchParams({ q, branch: b, level: l, semester: sem, type: t, difficulty: diff });
+                const res = await fetch(`/api/resources?${params.toString()}`);
+                const data = await res.json();
+                if (!data.ok) return;
+
+                const matchedIds = new Set(data.resources.map(r => String(r.id)));
+                const orderMap = new Map(data.resources.map((r, idx) => [String(r.id), idx]));
+                const grid = document.getElementById('materialsGrid');
+
+                let visibleCount = 0;
+                const sortedCards = [...matCards].sort((a, bCard) => {
+                    const idxA = orderMap.has(a.dataset.id) ? orderMap.get(a.dataset.id) : 99999;
+                    const idxB = orderMap.has(bCard.dataset.id) ? orderMap.get(bCard.dataset.id) : 99999;
+                    return idxA - idxB;
+                });
+
+                sortedCards.forEach(card => {
+                    const inApi = matchedIds.has(card.dataset.id);
+                    const matchSaved = !onlySaved || card.dataset.bookmarked === '1';
+                    const visible = inApi && matchSaved;
+                    card.classList.toggle('hidden', !visible);
+                    if (visible) visibleCount++;
+                    grid.appendChild(card);
+                });
+
+                materialCount.textContent = `${visibleCount} Resource(s) Shown`;
+                emptyMatState.classList.toggle('hidden', visibleCount > 0);
+            } catch (err) {
+                // Fallback to DOM filtering if offline
+                let count = 0;
+                matCards.forEach(card => {
+                    const matchBranch = b === 'ALL' || card.dataset.branch === b;
+                    const matchLevel = l === 'ALL' || card.dataset.level === l;
+                    const matchSem = sem === 'ALL' || card.dataset.semester === sem || card.dataset.semester === '0';
+                    const matchType = t === 'ALL' || card.dataset.type === t;
+                    const matchDiff = diff === 'ALL' || card.dataset.difficulty === diff;
+                    const matchSaved = !onlySaved || card.dataset.bookmarked === '1';
+                    const matchSearch = !q || (card.dataset.search || '').includes(q.toLowerCase());
+                    const visible = matchBranch && matchLevel && matchSem && matchType && matchDiff && matchSaved && matchSearch;
+                    card.classList.toggle('hidden', !visible);
+                    if (visible) count++;
+                });
+                materialCount.textContent = `${count} Resource(s) Shown`;
+                emptyMatState.classList.toggle('hidden', count > 0);
+            }
+        }
+
+        window.applyMaterialFilters = syncRankedFilterResults;
+
+        async function fetchSuggestions(query) {
+            if (query.length < 2) {
+                suggestionsBox.classList.add('hidden');
+                suggestionsBox.replaceChildren();
+                return;
+            }
+            try {
+                const res = await fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                suggestionsBox.replaceChildren();
+                if (!data.ok || !data.suggestions || data.suggestions.length === 0) {
+                    suggestionsBox.classList.add('hidden');
+                    return;
+                }
+                data.suggestions.forEach(item => {
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = 'w-full text-left px-3 py-2 hover:bg-indigo-50 border-b last:border-b-0 flex items-center justify-between gap-2 cursor-pointer';
+
+                    const left = document.createElement('div');
+                    left.className = 'min-w-0';
+                    const titleEl = document.createElement('p');
+                    titleEl.className = 'text-xs font-bold text-slate-900 truncate';
+                    titleEl.textContent = item.title;
+                    const subEl = document.createElement('p');
+                    subEl.className = 'text-[11px] text-slate-500 truncate';
+                    subEl.textContent = item.subtitle || '';
+                    left.appendChild(titleEl);
+                    left.appendChild(subEl);
+
+                    const badge = document.createElement('span');
+                    badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 shrink-0';
+                    badge.textContent = item.kind;
+
+                    row.appendChild(left);
+                    row.appendChild(badge);
+                    row.addEventListener('click', () => {
+                        suggestionsBox.classList.add('hidden');
+                        if (item.url && item.url.startsWith('/books/')) {
+                            window.location.href = item.url;
+                            return;
+                        }
+                        matSearch.value = item.filter_query || item.title;
+                        branchFilter.value = 'ALL';
+                        levelFilter.value = 'ALL';
+                        semesterFilter.value = 'ALL';
+                        typeFilter.value = 'ALL';
+                        difficultyFilter.value = 'ALL';
+                        syncRankedFilterResults();
+                        logUserActivity({ action_type: 'search', search_query: matSearch.value.trim(), resource_id: item.resource_id || null });
+                    });
+                    suggestionsBox.appendChild(row);
+                });
+                suggestionsBox.classList.remove('hidden');
+            } catch (err) {
+                suggestionsBox.classList.add('hidden');
+            }
+        }
+
+        matSearch.addEventListener('input', () => {
+            const q = matSearch.value.trim();
+            clearTimeout(suggestTimer);
+            suggestTimer = setTimeout(() => {
+                fetchSuggestions(q);
+                syncRankedFilterResults();
+            }, 220);
+
+            clearTimeout(searchLogTimer);
+            if (q.length >= 2) {
+                searchLogTimer = setTimeout(() => {
+                    logUserActivity({ action_type: 'search', search_query: q });
+                }, 1100);
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!matSearch.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                suggestionsBox.classList.add('hidden');
+            }
+        });
+
+        [branchFilter, levelFilter, semesterFilter, typeFilter, difficultyFilter, bookmarkedOnly].forEach(el => {
+            el.addEventListener('change', syncRankedFilterResults);
+        });
+
+        document.getElementById('resetMatFilters').addEventListener('click', () => {
+            matSearch.value = '';
+            branchFilter.value = 'ALL';
+            levelFilter.value = 'ALL';
+            semesterFilter.value = 'ALL';
+            typeFilter.value = 'ALL';
+            difficultyFilter.value = 'ALL';
+            bookmarkedOnly.checked = false;
+            suggestionsBox.classList.add('hidden');
+            syncRankedFilterResults();
+        });
+
+        syncRankedFilterResults();
+    })();
+
+    function showStudyToast(msg, isError = false) {
+        const banner = document.getElementById('studyToastBanner');
+        banner.textContent = msg;
+        banner.className = isError
+            ? 'p-3 rounded-lg text-sm font-medium bg-red-100 text-red-700 border border-red-200'
+            : 'p-3 rounded-lg text-sm font-medium bg-emerald-100 text-emerald-800 border border-emerald-200';
+        banner.classList.remove('hidden');
+    }
+
+    async function trackReaction(resourceId, actionType, btn) {
+        const res = await fetch('/api/behaviour/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify({ action_type: actionType, resource_id: resourceId })
+        });
+        const data = await res.json();
+        if (res.status === 401 && data.login_url) {
+            window.location.href = data.login_url;
+            return;
+        }
+        if (!res.ok || !data.ok) {
+            showStudyToast(data.error || 'Action failed.', true);
+            return;
+        }
+        if (actionType === 'bookmark') {
+            const card = btn ? btn.closest('.mat-card') : null;
+            if (card) card.dataset.bookmarked = data.bookmarked ? '1' : '0';
+            if (btn) {
+                btn.textContent = btn.textContent.includes('Saved') || btn.textContent.includes('Save')
+                    ? (data.bookmarked ? '★ Saved' : '☆ Save')
+                    : '★';
+            }
+            showStudyToast(data.bookmarked ? 'Saved to My Library.' : 'Removed from My Library.', false);
+        } else if (actionType === 'like') {
+            if (btn) btn.textContent = `♥ ${data.likes}`;
+            showStudyToast(data.liked ? 'Added to Liked Resources.' : 'Removed like.', false);
+        }
+    }
+
+    function markCompleted(resourceId) {
+        logUserActivity({ action_type: 'complete', resource_id: resourceId, completion_pct: 100 });
+        showStudyToast('Marked as 100% completed! Your adaptive feed will update on refresh.', false);
+    }
+
+    function modalReact(actionType) {
+        if (!activeModalResourceId) return;
+        trackReaction(activeModalResourceId, actionType, null);
+    }
+
+    function modalComplete() {
+        if (!activeModalResourceId) return;
+        markCompleted(activeModalResourceId);
+    }
+
+    async function loadRelatedBooks(tags, title) {
+        const box = document.getElementById('relatedBooksBox');
+        const list = document.getElementById('relatedBooksList');
+        list.replaceChildren();
+        box.classList.add('hidden');
+        try {
+            const res = await fetch(`/api/related-books?subject=${encodeURIComponent(tags)}&title=${encodeURIComponent(title)}`);
+            const data = await res.json();
+            if (!data.ok || !data.books || data.books.length === 0) return;
+            data.books.forEach(b => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-white p-2 rounded-lg border text-xs';
+                const info = document.createElement('span');
+                info.className = 'text-slate-800 font-medium';
+                info.textContent = `${b.title} by ${b.author} — ${b.available_copies > 0 ? `Available (${b.available_copies})` : 'Out of Stock'}`;
+                const link = document.createElement('a');
+                link.href = `/books/${b.book_id}`;
+                link.className = 'text-indigo-600 hover:underline font-bold shrink-0';
+                link.textContent = 'Preview / Issue';
+                row.appendChild(info);
+                row.appendChild(link);
+                list.appendChild(row);
+            });
+            box.classList.remove('hidden');
+        } catch (err) {
+            box.classList.add('hidden');
+        }
+    }
+
+    function openResourceViewer(btn) {
+        activeModalResourceId = Number(btn.dataset.id || 0);
+        if (activeModalResourceId > 0) {
+            logUserActivity({ action_type: 'view', resource_id: activeModalResourceId, completion_pct: 35 });
+        }
+
+        document.getElementById('viewerMeta').textContent = btn.dataset.meta;
+        document.getElementById('viewerTitle').textContent = btn.dataset.title;
+        document.getElementById('viewerStats').textContent = `Views: ${btn.dataset.views || 0} • Likes: ${btn.dataset.likes || 0}`;
+        document.getElementById('viewerNotes').textContent = btn.dataset.notes || '';
+        document.getElementById('viewerFullContent').textContent = btn.dataset.fullContent || btn.dataset.notes || '';
+        document.getElementById('viewerPrintBtn').href = activeModalResourceId > 0 ? `/resources/${activeModalResourceId}/print` : '#';
+        document.getElementById('viewerDownload').href = btn.dataset.download;
+        document.getElementById('viewerSourceUrl').href = btn.dataset.url;
+
+        const mediaBox = document.getElementById('viewerMediaBox');
+        const frame = document.getElementById('viewerFrame');
+        const embedUrl = btn.dataset.embed || '';
+        const isLocalPdf = btn.dataset.isPdf === '1';
+
+        if (embedUrl) {
+            frame.src = embedUrl;
+            mediaBox.classList.remove('hidden');
+        } else if (isLocalPdf) {
+            frame.src = btn.dataset.url;
+            mediaBox.classList.remove('hidden');
+        } else {
+            frame.src = '';
+            mediaBox.classList.add('hidden');
+        }
+
+        loadRelatedBooks(btn.dataset.tags || '', btn.dataset.title || '');
+        const modal = document.getElementById('resourceModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeResourceViewer() {
+        document.getElementById('viewerFrame').src = '';
+        const modal = document.getElementById('resourceModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    async function submitResourceIssue(event, resourceId, formEl) {
+        event.preventDefault();
+        const btn = formEl.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Requesting...';
+        try {
+            const res = await fetch(`/resources/${resourceId}/issue`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRFToken': getCsrfToken() }
+            });
+            const data = await res.json();
+            if (res.status === 401 && data.login_url) {
+                window.location.href = data.login_url;
+                return false;
+            }
+            if (!res.ok || !data.ok) {
+                showStudyToast(data.error || 'Could not request book.', true);
+                btn.disabled = false;
+                btn.textContent = 'Request Issue';
+                return false;
+            }
+            showStudyToast(data.message, false);
+            btn.className = 'w-full bg-amber-100 text-amber-800 text-xs font-semibold py-2 px-3 rounded-lg cursor-not-allowed';
+            btn.textContent = 'Pending Approval';
+        } catch (err) {
+            showStudyToast('Network error while requesting book.', true);
+            btn.disabled = false;
+            btn.textContent = 'Request Issue';
+        }
+        return false;
+    }
+</script>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ error_code }} - {{ error_title }} | {{ brand_name }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white p-4 shadow-md flex justify-between items-center">
+        <a href="/" class="text-xl font-extrabold">Codex<span class="text-indigo-400">Libra</span></a>
+        <nav class="space-x-4 text-sm">
+            <a href="/" class="hover:text-indigo-300">Adaptive Feed</a>
+            <a href="/learning" class="hover:text-indigo-300">Study Hub</a>
+            <a href="/chat" class="hover:text-indigo-300">AI Study Chat</a>
+            <a href="/branch-chat" class="hover:text-indigo-300">Branch Chat</a>
+        </nav>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center p-6 pb-24">
+        <div class="bg-white p-8 rounded-2xl shadow-lg max-w-md w-full text-center border border-slate-200">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 font-extrabold text-2xl
+                {% if error_code == 403 %}bg-amber-100 text-amber-700
+                {% elif error_code == 404 %}bg-indigo-100 text-indigo-700
+                {% else %}bg-red-100 text-red-700{% endif %}">
+                {{ error_code }}
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 mb-2">{{ error_title }}</h1>
+            <p class="text-sm text-slate-600 mb-6">{{ error_message }}</p>
+            <div class="flex flex-wrap gap-3 justify-center">
+                <a href="/" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold">Go to Home</a>
+                <a href="/learning" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-5 py-2.5 rounded-lg text-sm font-semibold">Study Hub</a>
+                {% if not current_user %}
+                    <a href="/login" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold">Login</a>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    {% include '_codex_footer.html' %}
+</body>
+</html>

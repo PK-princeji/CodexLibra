@@ -1,0 +1,274 @@
+<footer class="bg-slate-900 text-slate-300 mt-auto border-t border-slate-800" data-csrf="{{ csrf_token }}">
+    <div class="container mx-auto px-6 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+            <!-- Brand & Timeline -->
+            <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-white text-lg">Codex<span class="text-indigo-400">Libra</span></span>
+                    <span class="text-[11px] bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 px-2 py-0.5 rounded-full">AI Adaptive Library</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">{{ brand_tagline }}</p>
+                <p class="text-xs text-slate-300 font-semibold">Powered by <span class="text-indigo-400">CodexElite</span> (Initiated in August 2024)</p>
+            </div>
+
+            <!-- Connect With Us (Social Media SVG Icon Buttons) -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Connect With Us</h3>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- YouTube -->
+                    <a href="https://www.youtube.com/@CodeXElite26" target="_blank" rel="noopener noreferrer"
+                       aria-label="YouTube @CodeXElite26" title="YouTube (@CodeXElite26)"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white border border-slate-700 transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.57A3.01 3.01 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3.01 3.01 0 0 0 2.12 2.13c1.88.57 9.38.57 9.38.57s7.5 0 9.38-.57a3.01 3.01 0 0 0 2.12-2.13C24 15.9 24 12 24 12s0-3.9-.5-5.8ZM9.6 15.6V8.4L15.8 12l-6.2 3.6Z"/>
+                        </svg>
+                    </a>
+
+                    <!-- Instagram -->
+                    <a href="https://www.instagram.com/codexelite_tech" target="_blank" rel="noopener noreferrer"
+                       aria-label="Instagram @codexelite_tech" title="Instagram (@codexelite_tech)"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5a4.25 4.25 0 0 0 4.25-4.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5Zm9.5 2.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
+                        </svg>
+                    </a>
+
+                    <!-- LinkedIn -->
+                    <a href="https://www.linkedin.com/in/prince-kumar-685476343/" target="_blank" rel="noopener noreferrer"
+                       aria-label="LinkedIn - Prince Kumar" title="LinkedIn"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14Zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75ZM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68Zm1.39 9.94v-8.37H5.5v8.37h2.77Z"/>
+                        </svg>
+                    </a>
+
+                    <!-- X (Twitter) -->
+                    <a href="https://x.com/princeji3242" target="_blank" rel="noopener noreferrer"
+                       aria-label="X (Twitter) @princeji3242" title="X (Twitter)"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/>
+                        </svg>
+                    </a>
+
+                    <!-- Facebook -->
+                    <a href="https://www.facebook.com/profile.php?id=61557410102841" target="_blank" rel="noopener noreferrer"
+                       aria-label="Facebook" title="Facebook"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-blue-700 text-slate-200 hover:text-white border border-slate-700 transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.87.24-1.46 1.5-1.46H16.7V5c-.3-.04-1.33-.13-2.53-.13-2.5 0-4.22 1.53-4.22 4.34V11H7.2v3h2.75v8h3.55Z"/>
+                        </svg>
+                    </a>
+
+                    <!-- WhatsApp Direct Chat -->
+                    <a href="https://wa.me/918986378505" target="_blank" rel="noopener noreferrer"
+                       aria-label="WhatsApp Direct Chat +91 8986378505" title="WhatsApp: +91 8986378505"
+                       class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold transition">
+                        <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.04 2a9.94 9.94 0 0 0-8.6 14.91L2 22l5.25-1.38A9.94 9.94 0 1 0 12.04 2Zm5.8 14.07c-.24.69-1.42 1.32-1.97 1.4-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.63-2.98-1.29-4.92-4.32-5.07-4.52-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.83 2.04.9 2.19.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.14 1.02 2.1 1.33 2.4 1.48.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.12.08.7-.16 1.39Z"/>
+                        </svg>
+                        <span>+91 8986378505</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contact Us (Call & Email Links) -->
+            <div class="space-y-2.5 text-xs">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Contact</h3>
+                <div class="space-y-1.5">
+                    <p>
+                        <a href="tel:+918579042891" class="inline-flex items-center gap-2 text-slate-300 hover:text-indigo-300 transition">
+                            <svg class="w-3.5 h-3.5 fill-current text-indigo-400 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/>
+                            </svg>
+                            <span>+91 8579042891</span>
+                        </a>
+                    </p>
+                    <p>
+                        <a href="tel:+919263065805" class="inline-flex items-center gap-2 text-slate-300 hover:text-indigo-300 transition">
+                            <svg class="w-3.5 h-3.5 fill-current text-indigo-400 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/>
+                            </svg>
+                            <span>+91 9263065805</span>
+                        </a>
+                    </p>
+                    <p>
+                        <a href="mailto:codexelite26@gmail.com" class="inline-flex items-center gap-2 text-slate-300 hover:text-indigo-300 transition">
+                            <svg class="w-3.5 h-3.5 fill-current text-indigo-400 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z"/>
+                            </svg>
+                            <span>codexelite26@gmail.com</span>
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-slate-800 mt-6 pt-4 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400">
+            <span>&copy; 2024&ndash;2026 CodexLibra. Powered by <strong class="text-indigo-400">CodexElite</strong> (Initiated in August 2024).</span>
+            <button type="button" onclick="openSmartPopup('wellness')" class="text-emerald-300 hover:text-emerald-200 underline cursor-pointer">
+                Student Wellness &amp; Tele-MANAS (14416)
+            </button>
+        </div>
+    </div>
+</footer>
+
+<!-- Floating Support & Govt. Alerts Trigger -->
+<div class="fixed bottom-3 right-3 z-40 flex flex-col items-end gap-1.5">
+    <button type="button" id="floatingSupportBtn" onclick="openSmartPopup('wellness')"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow-md border border-emerald-400/40 cursor-pointer flex items-center gap-1">
+        <span>Need Support?</span>
+    </button>
+    <button type="button" id="floatingAlertsBtn" onclick="openSmartPopup('alerts')"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow-md cursor-pointer">
+        Govt. Exam Alerts
+    </button>
+</div>
+
+<!-- Non-Intrusive Smart Sarkari Alerts & Student Mental Wellness Modal -->
+<div id="smartPopupModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) closeSmartPopup()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative border border-slate-200">
+        <button type="button" id="closeSmartPopupBtn" onclick="closeSmartPopup()" class="absolute top-3.5 right-4 text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">&times;</button>
+
+        <div class="flex border-b mb-4 gap-4">
+            <button type="button" id="smartTabAlerts" onclick="switchSmartTab('alerts')" class="pb-2 text-xs font-bold border-b-2 cursor-pointer">
+                Upcoming Sarkari Jobs &amp; Exams
+            </button>
+            <button type="button" id="smartTabWellness" onclick="switchSmartTab('wellness')" class="pb-2 text-xs font-bold border-b-2 cursor-pointer">
+                Student Wellness Support
+            </button>
+        </div>
+
+        <div id="smartAlertsPanel" class="space-y-3">
+            <p id="smartAlertsSub" class="text-xs text-slate-500">Curated exam alerts &amp; preparation tips for your branch</p>
+            <div id="smartAlertsList" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <div id="smartWellnessPanel" class="hidden space-y-3">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                <p class="font-bold">You are not alone. Free, 24/7 confidential Govt. of India support is always available:</p>
+            </div>
+            <div id="smartWellnessList" class="space-y-2"></div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t flex justify-end">
+            <button type="button" onclick="closeSmartPopup()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        let smartPopupLoaded = false;
+
+        window.switchSmartTab = function (tab) {
+            const alertsPanel = document.getElementById('smartAlertsPanel');
+            const wellnessPanel = document.getElementById('smartWellnessPanel');
+            const tabAlerts = document.getElementById('smartTabAlerts');
+            const tabWellness = document.getElementById('smartTabWellness');
+
+            if (tab === 'wellness') {
+                alertsPanel.classList.add('hidden');
+                wellnessPanel.classList.remove('hidden');
+                tabWellness.classList.add('border-emerald-600', 'text-emerald-700');
+                tabWellness.classList.remove('border-transparent', 'text-slate-500');
+                tabAlerts.classList.remove('border-indigo-600', 'text-indigo-700');
+                tabAlerts.classList.add('border-transparent', 'text-slate-500');
+            } else {
+                wellnessPanel.classList.add('hidden');
+                alertsPanel.classList.remove('hidden');
+                tabAlerts.classList.add('border-indigo-600', 'text-indigo-700');
+                tabAlerts.classList.remove('border-transparent', 'text-slate-500');
+                tabWellness.classList.remove('border-emerald-600', 'text-emerald-700');
+                tabWellness.classList.add('border-transparent', 'text-slate-500');
+            }
+        };
+
+        async function loadSmartPopupData(autoOpen) {
+            try {
+                const res = await fetch('/api/smart-popup');
+                const data = await res.json();
+                if (!data.ok) return;
+                smartPopupLoaded = true;
+
+                document.getElementById('smartAlertsSub').textContent = `Branch: ${data.branch} • Level: ${data.course_level}`;
+                const alertsList = document.getElementById('smartAlertsList');
+                alertsList.replaceChildren();
+                (data.job_alerts || []).forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs';
+                    const title = document.createElement('p');
+                    title.className = 'font-bold text-indigo-900';
+                    title.textContent = item.exam;
+                    const tip = document.createElement('p');
+                    tip.className = 'text-slate-700 mt-1';
+                    tip.textContent = item.tip;
+                    card.appendChild(title);
+                    card.appendChild(tip);
+                    alertsList.appendChild(card);
+                });
+
+                const wellList = document.getElementById('smartWellnessList');
+                wellList.replaceChildren();
+                (data.wellness_helplines || []).forEach(h => {
+                    const card = document.createElement('div');
+                    card.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs';
+                    const left = document.createElement('div');
+                    const nameEl = document.createElement('p');
+                    nameEl.className = 'font-bold text-slate-900';
+                    nameEl.textContent = h.name;
+                    const noteEl = document.createElement('p');
+                    noteEl.className = 'text-slate-500';
+                    noteEl.textContent = h.alt ? `${h.note} • Alt: ${h.alt}` : h.note;
+                    left.appendChild(nameEl);
+                    left.appendChild(noteEl);
+
+                    const callLink = document.createElement('a');
+                    callLink.href = `tel:${h.number}`;
+                    callLink.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold shrink-0';
+                    callLink.textContent = h.number;
+
+                    card.appendChild(left);
+                    card.appendChild(callLink);
+                    wellList.appendChild(card);
+                });
+
+                if (autoOpen && data.should_auto_show) {
+                    window.switchSmartTab('alerts');
+                    const modal = document.getElementById('smartPopupModal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            } catch (err) {
+                // Silent non-intrusive fallback
+            }
+        }
+
+        window.openSmartPopup = async function (tab = 'alerts') {
+            if (!smartPopupLoaded) {
+                await loadSmartPopupData(false);
+            }
+            window.switchSmartTab(tab);
+            const modal = document.getElementById('smartPopupModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeSmartPopup = function () {
+            const modal = document.getElementById('smartPopupModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            const footerEl = document.querySelector('footer[data-csrf]');
+            const csrf = footerEl ? footerEl.dataset.csrf : '';
+            if (csrf) {
+                fetch('/api/smart-popup/dismiss', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' }
+                }).catch(() => {});
+            }
+        };
+
+        // Load gently on page ready (shows once per session)
+        setTimeout(() => loadSmartPopupData(true), 600);
+    })();
+</script>

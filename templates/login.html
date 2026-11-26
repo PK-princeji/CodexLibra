@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ brand_name }} - Account, Profile &amp; My Library</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white p-4 shadow-md flex flex-wrap justify-between items-center gap-3">
+        <a href="/" class="text-xl font-extrabold">Codex<span class="text-indigo-400">Libra</span></a>
+        <nav class="space-x-4 text-sm flex flex-wrap items-center">
+            <a href="/" class="hover:text-indigo-300">Adaptive Feed</a>
+            <a href="/learning" class="hover:text-indigo-300">Study Hub</a>
+            <a href="/chat" class="hover:text-indigo-300">AI Study Chat</a>
+            <a href="/branch-chat" class="hover:text-indigo-300">Branch Chat</a>
+            {% if current_user %}
+                {% if current_user.role == 'admin' %}
+                    <a href="/admin" class="hover:text-indigo-300">Admin Panel</a>
+                {% endif %}
+                <span class="bg-slate-800 px-2.5 py-1 rounded text-xs font-semibold">{{ current_user.full_name }} ({{ current_user.role|title }})</span>
+                <a href="/logout" class="bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded font-semibold">Logout</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="flex-1 container mx-auto p-6 pb-24">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="max-w-4xl mx-auto space-y-2 mb-4">
+                    {% for category, msg in messages %}
+                        <div class="p-3 rounded-lg text-sm font-medium {% if category == 'error' %}bg-red-100 text-red-700 border border-red-200{% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+                            {{ msg }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if current_user %}
+        <div class="max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <span class="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full {{ 'bg-purple-100 text-purple-800' if current_user.role == 'admin' else 'bg-indigo-100 text-indigo-800' }}">
+                                {{ current_user.role|title }} Profile
+                            </span>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                {% if current_user.role == 'admin' %}
+                                    Admin &bull; {{ current_user.branch }}
+                                {% else %}
+                                    {{ 'B.Tech' if current_user.course_level == 'BTech' else current_user.course_level }} &bull; {{ current_user.branch }} &bull; Semester {{ current_user.semester }}
+                                {% endif %}
+                            </span>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                Goal: {{ current_user.target_job }}
+                            </span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-900 mt-1">{{ current_user.full_name }}</h2>
+                        <p class="text-sm text-slate-500">
+                            {{ current_user.email or '@' ~ current_user.username }}
+                            {% if current_user.mobile %} &bull; {{ current_user.mobile }}{% endif %}
+                            {% if current_user.registration_number %} &bull; Reg No: <span class="font-semibold text-slate-700">{{ current_user.registration_number }}</span>{% endif %}
+                            {% if current_user.batch_year %} &bull; Batch {{ current_user.batch_year }}{% endif %}
+                        </p>
+                        {% if current_user.college_name %}
+                            <p class="text-xs text-slate-600 mt-0.5 font-medium">{{ current_user.college_name }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="flex gap-2">
+                        <a href="/" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">My Adaptive Feed</a>
+                        <a href="/logout" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">Logout</a>
+                    </div>
+                </div>
+
+                {% if top_tags %}
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span class="font-bold text-indigo-900">Your Dynamic AI Interest Profile:</span>
+                    {% for tag in top_tags %}
+                        <span class="bg-white border border-indigo-200 text-indigo-700 px-2.5 py-0.5 rounded-full font-medium">#{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Edit Academic Profile & Target Job -->
+                <form action="/profile/update" method="POST" class="border-t pt-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">Edit Academic Profile &amp; Target Job (Refreshes Recommendations)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                            <input type="text" name="full_name" required maxlength="120" value="{{ current_user.full_name }}" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number</label>
+                            <input type="text" name="mobile" maxlength="20" value="{{ current_user.mobile }}" placeholder="10-digit mobile" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Registration / Roll No.</label>
+                            <input type="text" name="registration_number" maxlength="60" value="{{ current_user.registration_number }}" placeholder="e.g. 24010512004" class="w-full p-2 border rounded-lg text-sm uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">College / Institute Name</label>
+                            <input type="text" name="college_name" maxlength="180" value="{{ current_user.college_name }}" placeholder="Your college or polytechnic" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Batch Year</label>
+                            <input type="text" name="batch_year" maxlength="30" value="{{ current_user.batch_year }}" placeholder="e.g. 2024–2028" class="w-full p-2 border rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Course Level</label>
+                            <select name="course_level" class="w-full p-2 border rounded-lg text-sm bg-white">
+                                <option value="Diploma" {{ 'selected' if current_user.course_level == 'Diploma' else '' }}>Diploma</option>
+                                <option value="BTech" {{ 'selected' if current_user.course_level == 'BTech' else '' }}>B.Tech</option>
+                                <option value="GATE" {{ 'selected' if current_user.course_level == 'GATE' else '' }}>GATE</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
+                            <select id="profileBranchSelect" name="branch" onchange="syncTargetJobs('profileBranchSelect', 'profileJobSelect', '')" class="w-full p-2 border rounded-lg text-sm bg-white">
+                                {% for code, label in [('CSE', 'CSE'), ('AI-ML', 'AI-ML'), ('ECE', 'ECE'), ('ME', 'ME'), ('CE', 'CE'), ('EE', 'EE'), ('GEN', 'General Engineering')] %}
+                                    <option value="{{ code }}" {{ 'selected' if current_user.branch == code else '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Semester (1–8)</label>
+                            <select name="semester" class="w-full p-2 border rounded-lg text-sm bg-white">
+                                {% for sem in ['1','2','3','4','5','6','7','8'] %}
+                                    <option value="{{ sem }}" {{ 'selected' if current_user.semester == sem else '' }}>Semester {{ sem }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Target Job / Career Goal</label>
+                            <select id="profileJobSelect" name="target_job" class="w-full p-2 border rounded-lg text-sm bg-white"></select>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">Save Profile Preferences</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Important Subjects for Your Target Job Widget -->
+            {% if target_guide and target_guide.subjects %}
+            <section class="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 p-6 rounded-2xl shadow-sm">
+                <h3 class="text-lg font-bold text-slate-900 mb-1">Important Subjects for Your Target Job: <span class="text-indigo-700">{{ target_guide.target_job }}</span></h3>
+                <p class="text-xs text-slate-600 mb-4">Top must-study subjects curated for your branch ({{ current_user.branch }}) &amp; career goal</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {% for subj in target_guide.subjects %}
+                    <a href="{{ subj.url }}" class="bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 p-3.5 rounded-xl shadow-xs transition flex items-center justify-between gap-2 group">
+                        <span class="text-xs font-bold">{{ subj.name }}</span>
+                        <span class="text-[11px] text-indigo-600 group-hover:text-white font-semibold shrink-0">Study &rarr;</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- Bookmarked Resources -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">My Bookmarks / Saved Library ({{ saved_materials|length }})</h3>
+                {% if saved_materials %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% for m in saved_materials %}
+                        <div class="border rounded-xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex gap-1.5 mb-1.5">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">{{ m.branch_code }}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">{{ m.level }}</span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ m.material_type }}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-sm">{{ m.title }}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ m.source_platform }} &bull; {{ m.difficulty }}</p>
+                            </div>
+                            <div class="mt-3 pt-3 border-t flex flex-wrap gap-2 items-center justify-between">
+                                <div class="flex gap-2">
+                                    <a href="{{ m.resource_url }}" target="_blank" rel="noopener noreferrer" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded font-semibold">Open</a>
+                                    <a href="/resources/{{ m.material_id }}/download" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded font-semibold">Notes</a>
+                                </div>
+                                <form action="/bookmarks/{{ m.material_id }}/toggle" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="next" value="/profile">
+                                    <button type="submit" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-sm text-slate-500">You haven't bookmarked any resources yet. Visit <a href="/" class="text-indigo-600 underline">CodexLibra Feed</a> to save resources.</p>
+                {% endif %}
+            </section>
+
+            <!-- Physical Book Issue Requests -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">My Physical Book Requests ({{ my_issues|length }})</h3>
+                {% if my_issues %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                                <tr>
+                                    <th class="p-2.5">Book</th>
+                                    <th class="p-2.5">Author</th>
+                                    <th class="p-2.5">Status</th>
+                                    <th class="p-2.5">Requested</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                {% for item in my_issues %}
+                                <tr>
+                                    <td class="p-2.5 font-semibold">{{ item.title }}</td>
+                                    <td class="p-2.5 text-slate-600">{{ item.author }}</td>
+                                    <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100">{{ item.status|title }}</span></td>
+                                    <td class="p-2.5 text-xs text-slate-500">{{ item.requested_at }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-slate-500">No physical book issue requests yet.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        {% elif mode == 'verify_otp' %}
+        <!-- Signup Email OTP Verification -->
+        <div class="flex items-center justify-center py-8">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md space-y-5">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Verify Your Email</h2>
+                    <p class="text-xs text-slate-500 mt-1">Enter the 6-digit OTP sent to <strong>{{ pending_email }}</strong></p>
+                </div>
+                <form action="/verify-otp" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">6-Digit OTP</label>
+                        <input type="text" name="otp_code" required pattern="[0-9]{6}" maxlength="6" class="w-full p-3 border rounded-lg text-center text-lg tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="123456">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white p-2.5 rounded-lg font-bold cursor-pointer">Verify &amp; Activate Account</button>
+                </form>
+                <form action="/resend-otp" method="POST" class="text-center">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="purpose" value="signup">
+                    <button type="submit" class="text-xs text-indigo-600 hover:underline font-semibold cursor-pointer">Didn't receive OTP? Resend OTP</button>
+                </form>
+            </div>
+        </div>
+
+        {% elif mode == 'forgot' %}
+        <!-- Forgot Password Step 1 -->
+        <div class="flex items-center justify-center py-8">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md space-y-5">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Forgot Password</h2>
+                    <p class="text-xs text-slate-500 mt-1">Enter your registered email to receive a 6-digit reset OTP</p>
+                </div>
+                <form action="/forgot-password" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Registered Email</label>
+                        <input type="email" name="email" required class="w-full p-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="you@example.com">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white p-2.5 rounded-lg font-bold cursor-pointer">Send Reset OTP</button>
+                </form>
+                <p class="text-center text-xs"><a href="/login" class="text-indigo-600 hover:underline font-semibold">Back to Login</a></p>
+            </div>
+        </div>
+
+        {% elif mode == 'reset' %}
+        <!-- Forgot Password Step 2 -->
+        <div class="flex items-center justify-center py-8">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md space-y-5">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Reset Password</h2>
+                    <p class="text-xs text-slate-500 mt-1">Enter the 6-digit OTP sent to <strong>{{ reset_email }}</strong></p>
+                </div>
+                <form action="/reset-password" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">6-Digit OTP</label>
+                        <input type="text" name="otp_code" required pattern="[0-9]{6}" maxlength="6" class="w-full p-2.5 border rounded-lg text-center tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="123456">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">New Password</label>
+                        <input type="password" name="new_password" required minlength="6" class="w-full p-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Min 6 chars">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                        <input type="password" name="confirm_password" required minlength="6" class="w-full p-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Repeat password">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 rounded-lg font-bold cursor-pointer">Update Password</button>
+                </form>
+                <form action="/resend-otp" method="POST" class="text-center">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="purpose" value="reset">
+                    <button type="submit" class="text-xs text-indigo-600 hover:underline font-semibold cursor-pointer">Resend Reset OTP</button>
+                </form>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- Clean Login & Student Signup Forms (Zero Demo Passwords) -->
+        <div class="flex items-center justify-center py-6">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md">
+                <h2 class="text-2xl font-extrabold mb-1 text-center text-slate-900">Codex<span class="text-indigo-600">Libra</span></h2>
+                <p class="text-xs text-center text-slate-500 mb-5">{{ brand_tagline }}</p>
+
+                <div class="flex border-b mb-6">
+                    <button type="button" id="tabLogin" onclick="switchTab('login')" class="w-1/2 pb-2 text-sm font-bold border-b-2 transition cursor-pointer">
+                        Login
+                    </button>
+                    <button type="button" id="tabSignup" onclick="switchTab('signup')" class="w-1/2 pb-2 text-sm font-bold border-b-2 transition cursor-pointer">
+                        Student Sign Up
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" action="/login" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Email or Username</label>
+                        <input type="text" name="username" id="loginUsername" required class="w-full p-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter your email or username">
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-sm font-semibold text-slate-700">Password</label>
+                            <a href="/forgot-password" class="text-xs text-indigo-600 hover:underline font-semibold">Forgot Password?</a>
+                        </div>
+                        <input type="password" name="password" id="loginPassword" required class="w-full p-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white p-2.5 rounded-lg hover:bg-indigo-700 font-bold cursor-pointer">Login to CodexLibra</button>
+                </form>
+
+                <!-- Student Signup Form with Email OTP + Mobile + Target Job -->
+                <form id="signupForm" action="/signup" method="POST" class="space-y-3 hidden">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                        <input type="text" name="full_name" required maxlength="120" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter your full name">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Registration / Roll No.</label>
+                            <input type="text" name="registration_number" required maxlength="60" class="w-full p-2 border rounded-lg text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 24010512004">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Batch Year</label>
+                            <input type="text" name="batch_year" required maxlength="30" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. 2024–2028">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">College / Institute Name</label>
+                        <input type="text" name="college_name" required maxlength="180" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter your college or institute">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address (OTP Verified)</label>
+                            <input type="email" name="email" required maxlength="150" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="you@example.com">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                            <input type="tel" name="mobile" required pattern="[0-9+\-\s]{10,15}" maxlength="15" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="10-digit mobile">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Level</label>
+                            <select name="course_level" class="w-full p-2 border rounded-lg text-xs bg-white">
+                                <option value="Diploma">Diploma</option>
+                                <option value="BTech" selected>B.Tech</option>
+                                <option value="GATE">GATE</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
+                            <select id="signupBranchSelect" name="branch" onchange="syncTargetJobs('signupBranchSelect', 'signupJobSelect', '')" class="w-full p-2 border rounded-lg text-xs bg-white">
+                                <option value="CSE">CSE</option>
+                                <option value="AI-ML">AI-ML</option>
+                                <option value="ECE">ECE</option>
+                                <option value="ME">ME</option>
+                                <option value="CE">CE</option>
+                                <option value="EE">EE</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
+                            <select name="semester" class="w-full p-2 border rounded-lg text-xs bg-white">
+                                {% for sem in ['1','2','3','4','5','6','7','8'] %}
+                                    <option value="{{ sem }}">Sem {{ sem }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Target Job / Career Goal</label>
+                        <select id="signupJobSelect" name="target_job" class="w-full p-2 border rounded-lg text-xs bg-white"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                            <input type="password" name="password" required minlength="6" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Min 6 chars">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm</label>
+                            <input type="password" name="confirm_password" required minlength="6" class="w-full p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Repeat">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500">A 6-digit verification OTP will be sent to your email before activation.</p>
+                    <button type="submit" class="w-full bg-emerald-600 text-white p-2.5 rounded-lg hover:bg-emerald-700 font-bold cursor-pointer">Send OTP &amp; Create Account</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        const BRANCH_TARGET_JOBS = {{ branch_target_jobs | tojson }};
+
+        function syncTargetJobs(branchSelectId, jobSelectId, currentVal) {
+            const bSel = document.getElementById(branchSelectId);
+            const jSel = document.getElementById(jobSelectId);
+            if (!bSel || !jSel) return;
+            const jobs = BRANCH_TARGET_JOBS[bSel.value] || BRANCH_TARGET_JOBS['GEN'] || [];
+            jSel.replaceChildren();
+            jobs.forEach(job => {
+                const opt = document.createElement('option');
+                opt.value = job;
+                opt.textContent = job;
+                if (currentVal && currentVal === job) opt.selected = true;
+                jSel.appendChild(opt);
+            });
+        }
+
+        function switchTab(mode) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const tabLogin = document.getElementById('tabLogin');
+            const tabSignup = document.getElementById('tabSignup');
+            if (!loginForm || !signupForm) return;
+
+            if (mode === 'signup') {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                tabSignup.classList.add('border-indigo-600', 'text-indigo-600');
+                tabSignup.classList.remove('border-transparent', 'text-slate-500');
+                tabLogin.classList.remove('border-indigo-600', 'text-indigo-600');
+                tabLogin.classList.add('border-transparent', 'text-slate-500');
+            } else {
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                tabLogin.classList.add('border-indigo-600', 'text-indigo-600');
+                tabLogin.classList.remove('border-transparent', 'text-slate-500');
+                tabSignup.classList.remove('border-indigo-600', 'text-indigo-600');
+                tabSignup.classList.add('border-transparent', 'text-slate-500');
+            }
+        }
+
+        syncTargetJobs('signupBranchSelect', 'signupJobSelect', '');
+        syncTargetJobs('profileBranchSelect', 'profileJobSelect', "{{ current_user.target_job if current_user else '' }}");
+        switchTab("{{ mode | default('login') }}");
+    </script>
+
+    {% include '_codex_footer.html' %}
+</body>
+</html>
